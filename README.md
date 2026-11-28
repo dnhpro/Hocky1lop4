@@ -50,3 +50,11 @@ Repo đang private. GitHub Free chỉ hỗ trợ Pages với repo public; các g
 - Đồng bộ bài đang làm và tối đa 20 bài đã nộp; tự làm mới 45 giây, tùy mạng/giới hạn Blob Hobby. Có nút đồng bộ ngay và xóa bản sao server. Không cần tên thật, không ghi dữ liệu học sinh vào repo. Bản ghi trước V2 chỉ có điểm.
 - `npm install && npm run build` tạo 27 MP3 mono, 64 kbps trong `public/audio/`; phát bằng HTML audio, không phụ thuộc giọng TTS trên điện thoại. Muốn thử tại máy tính, dùng `npx serve public`; API đồng bộ chỉ hoạt động trên Vercel hoặc khi chạy `vercel dev` với private Blob được cấu hình.
 - Câu tự luận vẫn cần phụ huynh đối chiếu; hệ thống không tự chấm điểm toàn bài nếu có câu mở.
+
+## V3.1 – Thời gian và tiến độ theo đề
+
+- Mặc định: Toán 40 phút, Tiếng Việt 60 phút, các môn còn lại 35 phút. Có thể chọn 15–90 phút trước khi bắt đầu. Thời hạn lưu trong bài nháp; hết giờ tự nộp khi trang đang mở hoặc khi quay lại. Không có tiến trình nền trên điện thoại khi đóng trình duyệt.
+- Danh sách học sinh lọc chưa làm, đang làm, đã nộp. Chỉ mục hoàn thành lưu riêng khỏi 100 kết quả chi tiết trên máy. Đồng bộ tới phụ huynh khi liên kết; bản sao online giữ 20 bài chi tiết, 8 bài nháp và trạng thái toàn bộ đề. Dữ liệu cũ được khôi phục từ lịch sử còn trên thiết bị.
+- Khu vực phụ huynh có kho đáp án và hướng dẫn theo dạng bài, xem từng câu. Hướng dẫn chưa được giáo viên kiểm duyệt; đáp án vẫn có trong mã trình duyệt.
+- Hồ sơ V3 dùng mã phụ huynh và mã mời học sinh riêng biệt, lưu trên Blob riêng tư. Phụ huynh tạo hồ sơ, sao chép mã học sinh, học sinh dán ở mục Liên kết học sinh; giữ riêng mã khôi phục. Mỗi hồ sơ hỗ trợ một máy học và một nhiệm vụ hiện hành; có thể tạo lại mã để thu hồi mã học sinh cũ. Chưa tích hợp đăng nhập email/Google, QR hay OTP 6 số. Chưa có chấm tự luận từ xa.
+- Mã nguồn đã kiểm tra với DOM giả lập; cần thử thêm trên điện thoại thật và luồng kết nối API V3 production.
