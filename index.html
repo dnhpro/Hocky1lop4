@@ -116,11 +116,12 @@ async function familyRequest(method,code,data){
 function syncLabel(msg){write('family-status',msg);const el=document.getElementById('syncstatus');if(el)el.textContent=msg}
 async function syncNow(){
  const code=localCode();if(!validCode(code))return;
+ clearTimeout(syncTimer);syncLabel('Đang đồng bộ…');
  if(syncBusy){syncPending=true;return}
- clearTimeout(syncTimer);syncBusy=true;syncPending=false;
- try{await familyRequest('PUT',code,collect());lastSync=Date.now();syncLabel('Đã đồng bộ: '+new Date().toLocaleTimeString('vi-VN'))}
+ syncBusy=true;syncPending=false;
+ try{await familyRequest('PUT',code,collect());lastSync=Date.now();if(!syncPending)syncLabel('Đã đồng bộ: '+new Date().toLocaleTimeString('vi-VN'))}
  catch(e){syncLabel('Chưa đồng bộ: '+e.message);lastSync=Date.now()}
- finally{syncBusy=false;if(syncPending)queueSync()}
+ finally{syncBusy=false;if(syncPending&&localCode()===code){syncPending=false;syncNow()}}
 }
 function queueSync(immediate=false){if(!validCode(localCode()))return;clearTimeout(syncTimer);if(immediate){syncNow();return}syncTimer=setTimeout(syncNow,Math.max(1000,45000-(Date.now()-lastSync)))}
 function leaveParent(){clearInterval(parentTimer);parentGeneration++}
