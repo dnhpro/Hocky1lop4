@@ -23,7 +23,7 @@ export default async function handler(req,res){
  if(req.method==='GET')return res.status(200).json({role,name:p.name,assignment:p.assignment,...(role==='parent'?{data:await read(dataPath)}:{})});
  if(req.method==='PUT'&&role==='child'){
  let d=body.data;if(!d||d.version!==1||!Array.isArray(d.history)||!Array.isArray(d.drafts))return res.status(400).json({error:'bad data'});
- let safe={version:1,history:d.history.slice(-20),drafts:d.drafts.slice(0,8),updated:Date.now()};
+ let safe={version:1,history:d.history.slice(-20),drafts:d.drafts.slice(0,8),examProgress:d.examProgress||null,updated:Date.now()};
  if(Buffer.byteLength(JSON.stringify(safe))>240000)return res.status(413).json({error:'too large'});
  await write(dataPath,safe);return res.status(200).json({ok:true});
  }
