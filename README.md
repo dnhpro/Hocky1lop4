@@ -58,3 +58,11 @@ Repo đang private. GitHub Free chỉ hỗ trợ Pages với repo public; các g
 - Khu vực phụ huynh có kho đáp án và hướng dẫn theo dạng bài, xem từng câu. Hướng dẫn chưa được giáo viên kiểm duyệt; đáp án vẫn có trong mã trình duyệt.
 - Hồ sơ V3 dùng mã phụ huynh và mã mời học sinh riêng biệt, lưu trên Blob riêng tư. Phụ huynh tạo hồ sơ, sao chép mã học sinh, học sinh dán ở mục Liên kết học sinh; giữ riêng mã khôi phục. Mỗi hồ sơ hỗ trợ một máy học và một nhiệm vụ hiện hành; có thể tạo lại mã để thu hồi mã học sinh cũ. Chưa tích hợp đăng nhập email/Google, QR hay OTP 6 số. Chưa có chấm tự luận từ xa.
 - Mã nguồn đã kiểm tra với DOM giả lập; cần thử thêm trên điện thoại thật và luồng kết nối API V3 production.
+
+
+## V3.2 – Chấm điểm thang 10
+
+- Mọi bài nộp đều hiển thị điểm đã đạt trên thang 10. Nếu còn câu mở, ghi rõ điểm tạm tính và số điểm chờ chấm; không quy đổi điểm trắc nghiệm thành điểm toàn bài.
+- Phụ huynh dùng Quản lý học sinh & giao bài để nhập điểm từng câu tự luận, phần nói hoặc đọc thành tiếng; API chỉ chấp nhận quyền phụ huynh, giới hạn điểm theo từng câu, lưu riêng với dữ liệu học sinh. Học sinh tải điểm cập nhật khi mở trang chủ đã liên kết. Mã ghép nối cũ chỉ xem từ xa; có thể chấm cục bộ trên cùng thiết bị.
+- 6 đề Tiếng Việt ban đầu: đọc hiểu 7 + đọc thành tiếng 3 (phụ huynh chấm) + viết 10, lấy tổng chia 2. Đề Khoa học gốc tổng 9,5, quy đổi ×10/9,5. 150 đề còn lại giữ tổng 10. Điểm từng phần làm tròn 2 chữ số khi hiển thị.
+- Đã kiểm thử tính điểm và hiển thị 157 đề bằng DOM giả lập; API phân quyền, điểm vượt giới hạn, lưu/đọc điểm được kiểm thử với kho giả lập. Bài cũ không có câu trả lời chi tiết vẫn không thể chấm từng câu.
