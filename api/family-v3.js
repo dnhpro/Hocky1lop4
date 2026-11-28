@@ -1,39 +1,43 @@
-import {put,get} from '@vercel/blob';
-import {createHash} from 'node:crypto';
-const sha=s=>createHash('sha256').update(s).digest('hex');
-const gradingSchema={"toan-0":{"15":1,"16":1,"17":1.5},"toan-1":{"15":1,"16":1,"17":1.5},"toan-2":{"15":1,"16":1,"17":1.5},"toan-3":{"15":1,"16":1,"17":1.5},"toan-4":{"15":1,"16":1,"17":1.5},"toan-5":{"15":1,"16":1,"17":1.5},"toan-6":{},"toan-7":{},"toan-8":{},"toan-9":{},"toan-10":{},"toan-11":{},"toan-12":{},"toan-13":{},"toan-14":{},"toan-15":{},"toan-16":{},"toan-17":{},"toan-18":{},"toan-19":{},"toan-20":{},"toan-21":{},"toan-22":{},"toan-23":{},"toan-24":{},"toan-25":{},"viet-0":{"7":0.5,"9":1,"15":1,"17":0.5,"23":1,"24":10,"oral":3},"viet-1":{"7":0.5,"9":1,"15":1,"17":0.5,"23":1,"24":10,"oral":3},"viet-2":{"7":0.5,"9":1,"15":1,"17":0.5,"23":1,"24":10,"oral":3},"viet-3":{"7":0.5,"9":1,"15":1,"17":0.5,"23":1,"24":10,"oral":3},"viet-4":{"7":0.5,"9":1,"15":1,"17":0.5,"23":1,"24":10,"oral":3},"viet-5":{"7":0.5,"9":1,"15":1,"17":0.5,"23":1,"24":10,"oral":3},"viet-6":{"10":1,"11":2},"viet-7":{"10":1,"11":2},"viet-8":{"10":1,"11":2},"viet-9":{"10":1,"11":2},"viet-10":{"10":1,"11":2},"viet-11":{"10":1,"11":2},"viet-12":{"10":1,"11":2},"viet-13":{"10":1,"11":2},"viet-14":{"10":1,"11":2},"viet-15":{"10":1,"11":2},"viet-16":{"10":1,"11":2},"viet-17":{"10":1,"11":2},"viet-18":{"10":1,"11":2},"viet-19":{"10":1,"11":2},"viet-20":{"10":1,"11":2},"viet-21":{"10":1,"11":2},"viet-22":{"10":1,"11":2},"viet-23":{"10":1,"11":2},"viet-24":{"10":1,"11":2},"viet-25":{"10":1,"11":2},"khoa-0":{"14":1,"15":1,"16":2,"17":1},"khoa-1":{"13":1,"14":1.5,"15":2,"16":1},"khoa-2":{"13":1,"14":1.5,"15":2,"16":1},"khoa-3":{"13":1,"14":1.5,"15":2,"16":1},"khoa-4":{"13":1,"14":1.5,"15":2,"16":1},"khoa-5":{"13":1,"14":1.5,"15":2,"16":1},"khoa-6":{"16":1.5,"17":1.5},"khoa-7":{"16":1.5,"17":1.5},"khoa-8":{"16":1.5,"17":1.5},"khoa-9":{"16":1.5,"17":1.5},"khoa-10":{"16":1.5,"17":1.5},"khoa-11":{"16":1.5,"17":1.5},"khoa-12":{"16":1.5,"17":1.5},"khoa-13":{"16":1.5,"17":1.5},"khoa-14":{"16":1.5,"17":1.5},"khoa-15":{"16":1.5,"17":1.5},"khoa-16":{"16":1.5,"17":1.5},"khoa-17":{"16":1.5,"17":1.5},"khoa-18":{"16":1.5,"17":1.5},"khoa-19":{"16":1.5,"17":1.5},"khoa-20":{"16":1.5,"17":1.5},"khoa-21":{"16":1.5,"17":1.5},"khoa-22":{"16":1.5,"17":1.5},"khoa-23":{"16":1.5,"17":1.5},"khoa-24":{"16":1.5,"17":1.5},"khoa-25":{"16":1.5,"17":1.5},"su-0":{"1":0.5,"9":1,"10":1,"16":1,"18":1,"19":1},"su-1":{"1":0.5,"9":1,"10":1,"16":1,"18":1,"19":1},"su-2":{"1":0.5,"9":1,"10":1,"16":1,"18":1,"19":1},"su-3":{"1":0.5,"9":1,"10":1,"16":1,"18":1,"19":1},"su-4":{"1":0.5,"9":1,"10":1,"16":1,"18":1,"19":1},"su-5":{"1":0.5,"9":1,"10":1,"16":1,"18":1,"19":1},"su-6":{"16":1.5,"17":1.5},"su-7":{"16":1.5,"17":1.5},"su-8":{"16":1.5,"17":1.5},"su-9":{"16":1.5,"17":1.5},"su-10":{"16":1.5,"17":1.5},"su-11":{"16":1.5,"17":1.5},"su-12":{"16":1.5,"17":1.5},"su-13":{"16":1.5,"17":1.5},"su-14":{"16":1.5,"17":1.5},"su-15":{"16":1.5,"17":1.5},"su-16":{"16":1.5,"17":1.5},"su-17":{"16":1.5,"17":1.5},"su-18":{"16":1.5,"17":1.5},"su-19":{"16":1.5,"17":1.5},"su-20":{"16":1.5,"17":1.5},"su-21":{"16":1.5,"17":1.5},"su-22":{"16":1.5,"17":1.5},"su-23":{"16":1.5,"17":1.5},"su-24":{"16":1.5,"17":1.5},"su-25":{"16":1.5,"17":1.5},"cong-0":{"3":1,"4":1,"13":1,"14":1,"15":1},"cong-1":{"6":1,"7":1,"9":1,"10":1,"11":1},"cong-2":{"6":1,"7":1,"9":1,"10":1,"11":1},"cong-3":{"6":1,"7":1,"9":1,"10":1,"11":1},"cong-4":{"6":1,"7":1,"9":1,"10":1,"11":1},"cong-5":{"6":1,"7":1,"9":1,"10":1,"11":1},"cong-6":{"16":1.5,"17":1.5},"cong-7":{"16":1.5,"17":1.5},"cong-8":{"16":1.5,"17":1.5},"cong-9":{"16":1.5,"17":1.5},"cong-10":{"16":1.5,"17":1.5},"cong-11":{"16":1.5,"17":1.5},"cong-12":{"16":1.5,"17":1.5},"cong-13":{"16":1.5,"17":1.5},"cong-14":{"16":1.5,"17":1.5},"cong-15":{"16":1.5,"17":1.5},"cong-16":{"16":1.5,"17":1.5},"cong-17":{"16":1.5,"17":1.5},"cong-18":{"16":1.5,"17":1.5},"cong-19":{"16":1.5,"17":1.5},"cong-20":{"16":1.5,"17":1.5},"cong-21":{"16":1.5,"17":1.5},"cong-22":{"16":1.5,"17":1.5},"cong-23":{"16":1.5,"17":1.5},"cong-24":{"16":1.5,"17":1.5},"cong-25":{"16":1.5,"17":1.5},"anh-0":{"30":0.5,"31":0.5,"32":0.5,"34":2},"anh-1":{"30":0.5,"31":0.5,"32":0.5,"34":2},"anh-2":{"30":0.5,"31":0.5,"32":0.5,"34":2},"anh-3":{"30":0.5,"31":0.5,"32":0.5,"34":2},"anh-4":{"30":0.5,"31":0.5,"32":0.5,"34":2},"anh-5":{"30":0.5,"31":0.5,"32":0.5,"34":2},"anh-6":{"30":0.5,"31":0.5,"32":0.5,"34":2},"anh-7":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-8":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-9":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-10":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-11":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-12":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-13":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-14":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-15":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-16":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-17":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-18":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-19":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-20":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-21":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-22":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-23":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-24":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-25":{"16":0.5,"17":0.5,"18":0.5,"20":2},"anh-26":{"16":0.5,"17":0.5,"18":0.5,"20":2}};
+import {load,mutate,merge,validInput,validMarks,sha,key} from '../lib/family-data.js';
 const valid=s=>/^[a-f0-9]{64}$/.test(s||'');
-async function read(path){let r=await get(path,{access:'private',useCache:false});return r?.statusCode===200?new Response(r.stream).json():null}
-async function write(path,data){await put(path,JSON.stringify(data),{access:'private',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json',cacheControlMaxAge:0})}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private,no-store');res.setHeader('X-Content-Type-Options','nosniff');
  const token=String(req.headers.authorization||'').match(/^Bearer ([a-f0-9]{64})$/)?.[1];
  if(!valid(token))return res.status(401).json({error:'auth'});
  const id=token.slice(0,32),base='family/v3/'+sha(id)+'/',cfg=base+'profile.json',dataPath=base+'data.json',gradesPath=base+'grades.json';
+ const roleFor=p=>!p?null:sha(token)===p.parent?'parent':sha(token)===p.child?'child':null;
  try{
- let p=await read(cfg),body=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
+ let p=(await load(cfg))?.data,body=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
  if(req.method==='POST'){
- if(p)return res.status(409).json({error:'exists'});
  if(!valid(body.childToken)||body.childToken.slice(0,32)!==id||body.childToken===token)return res.status(400).json({error:'invalid child'});
- p={name:String(body.name||'Học sinh lớp 4').slice(0,50),parent:sha(token),child:sha(body.childToken),assignment:null};
- await write(cfg,p);return res.status(200).json({ok:true});
+ await mutate(cfg,old=>{if(old)throw Object.assign(Error('exists'),{status:409});return {name:String(body.name||'Học sinh lớp 4').slice(0,50),parent:sha(token),child:sha(body.childToken),assignment:null}});
+ return res.status(200).json({ok:true});
  }
  if(!p)return res.status(404).json({error:'not found'});
- const role=sha(token)===p.parent?'parent':sha(token)===p.child?'child':null;
- if(!role)return res.status(403).json({error:'forbidden'});
- if(req.method==='GET')return res.status(200).json({role,name:p.name,assignment:p.assignment,grades:(await read(gradesPath))||{},...(role==='parent'?{data:await read(dataPath)}:{})});
+ const role=roleFor(p);if(!role)return res.status(403).json({error:'forbidden'});
+ if(req.method==='GET'){
+ const grades=(await load(gradesPath))?.data||{};
+ if(role==='child')return res.status(200).json({role,name:p.name,assignment:p.assignment,grades});
+ const old=(await load(dataPath))?.data;const data=old?merge(old,null):null;
+ if(data)delete data.devices;
+ return res.status(200).json({role,name:p.name,assignment:p.assignment,grades,data});
+ }
  if(req.method==='PUT'&&role==='child'){
- let d=body.data;if(!d||d.version!==1||!Array.isArray(d.history)||!Array.isArray(d.drafts))return res.status(400).json({error:'bad data'});
- let safe={version:1,history:d.history.slice(-20),drafts:d.drafts.slice(0,8),examProgress:d.examProgress||null,updated:Date.now()};
- if(Buffer.byteLength(JSON.stringify(safe))>240000)return res.status(413).json({error:'too large'});
- await write(dataPath,safe);return res.status(200).json({ok:true});
+ let d=body.data;if(!validInput(d))return res.status(400).json({error:'invalid data or size'});
+ const device=/^[a-f0-9]{32}$/.test(body.device||'')?body.device:'legacy';
+ const data=await mutate(dataPath,async old=>{if(roleFor((await load(cfg))?.data)!=='child')throw Object.assign(Error('revoked'),{status:403});return merge(old,d,device)});
+ return res.status(200).json({ok:true,received:d.history.length,historyCount:data.history.length,updated:data.updated});
  }
  if(req.method==='PATCH'&&role==='parent'){
- if('grade'in body){let g=body.grade,m=typeof g?.attempt==='string'&&g.attempt.match(/^(toan|viet|khoa|su|cong|anh)-(\d+)-(\d+)$/);if(!m||!g.marks||Array.isArray(g.marks)||typeof g.marks!=='object')return res.status(400).json({error:'invalid grade'});let plan=gradingSchema[m[1]+'-'+m[2]],data=await read(dataPath);if(!plan||!data?.history?.some(r=>r.sid===m[1]&&r.index===Number(m[2])&&r.finished===Number(m[3])))return res.status(404).json({error:'attempt not found'});for(const [k,v] of Object.entries(g.marks))if(!Object.hasOwn(plan,k)||typeof v!=='number'||!Number.isFinite(v)||v<0||v>plan[k])return res.status(400).json({error:'invalid mark'});let grades=(await read(gradesPath))||{};grades[g.attempt]={marks:g.marks,updated:Date.now()};grades=Object.fromEntries(Object.entries(grades).sort((a,b)=>b[1].updated-a[1].updated).slice(0,100));await write(gradesPath,grades);return res.status(200).json({ok:true})}
- if('childToken'in body){if(!valid(body.childToken)||body.childToken.slice(0,32)!==id||body.childToken===token)return res.status(400).json({error:'invalid child'});p.child=sha(body.childToken)}
- if('assignment'in body){let a=body.assignment;if(a!==null){if(!a||!/^[a-f0-9]{32}$/.test(a.id)||!['toan','viet','khoa','su','cong','anh'].includes(a.sid)||!Number.isInteger(a.index)||a.index<0||a.index>=(a.sid==='anh'?27:26)||![15,20,25,30,35,40,45,50,60,75,90].includes(a.minutes)||!Number.isFinite(a.due)||a.due<=Date.now())return res.status(400).json({error:'invalid assignment'});a={id:a.id,sid:a.sid,index:a.index,minutes:a.minutes,due:a.due}}p.assignment=a}
- await write(cfg,p);return res.status(200).json({ok:true});
+ if('grade'in body){
+ const g=body.grade;if(!validMarks(g?.attempt,g?.marks))return res.status(400).json({error:'invalid grade'});
+ let data=(await load(dataPath))?.data;if(!data?.history?.some(r=>r.sid+'-'+r.index+'-'+r.finished===g.attempt))return res.status(404).json({error:'attempt not found'});
+ await mutate(gradesPath,old=>({...old,[g.attempt]:{marks:g.marks,updated:Date.now()}}));return res.status(200).json({ok:true})
+ }
+ if('childToken'in body&&(!valid(body.childToken)||body.childToken.slice(0,32)!==id||body.childToken===token))return res.status(400).json({error:'invalid child'});
+ let a=body.assignment;if('assignment'in body&&a!==null){if(!a||!/^[a-f0-9]{32}$/.test(a.id)||!['toan','viet','khoa','su','cong','anh'].includes(a.sid)||!Number.isInteger(a.index)||a.index<0||a.index>=(a.sid==='anh'?27:26)||![15,20,25,30,35,40,45,50,60,75,90].includes(a.minutes)||!Number.isFinite(a.due)||a.due<=Date.now())return res.status(400).json({error:'invalid assignment'});a={id:a.id,sid:a.sid,index:a.index,minutes:a.minutes,due:a.due}}
+ await mutate(cfg,old=>{if(roleFor(old)!=='parent')throw Object.assign(Error('forbidden'),{status:403});return {...old,...('childToken'in body?{child:sha(body.childToken)}:{}),...('assignment'in body?{assignment:a}:{})}});return res.status(200).json({ok:true});
  }
  return res.status(403).json({error:'forbidden'});
- }catch(e){console.error('family v3 failed',e?.name);return res.status(503).json({error:'storage unavailable'})}
+ }catch(e){console.error('family v3 failed',e?.name);return res.status(e.status||503).json({error:e.status?'request rejected':'storage unavailable'})}
 }
