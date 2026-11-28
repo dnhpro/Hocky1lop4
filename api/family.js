@@ -13,7 +13,7 @@ export default async function handler(req,res){
   if(req.method==='GET'){const data=await get(path,{access:'private',useCache:false});if(!data||data.statusCode!==200)return res.status(404).json({error:'not found'});const value=await new Response(data.stream).json();return res.status(200).json(value);}
   let raw=typeof req.body==='string'?JSON.parse(req.body):req.body;
   if(!raw||raw.version!==1||!Array.isArray(raw.history)||!Array.isArray(raw.drafts))return res.status(400).json({error:'invalid data'});
-  const safe={version:1,history:raw.history.slice(-20),drafts:raw.drafts.slice(0,8),updated:Date.now()};
+  const safe={version:1,history:raw.history.slice(-20),drafts:raw.drafts.slice(0,8),examProgress:raw.examProgress||null,updated:Date.now()};
   const body=JSON.stringify(safe);if(Buffer.byteLength(body)>240000)return res.status(413).json({error:'too large'});
   await put(path,body,{access:'private',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json',cacheControlMaxAge:0});
   return res.status(200).json({ok:true});
