@@ -129,17 +129,17 @@ function dateText(v){return v?new Date(v).toLocaleString('vi-VN'):'—'}
 function duration(v){const n=Math.max(0,Math.floor((Number(v)||0)/1000));return Math.floor(n/60)+' phút '+n%60+' giây'}
 function detailMarkup(r,isDraft){
  const s=BANK.find(x=>x.id===r.sid),e=s?.exams[r.index];if(!e||!r.answers)return '<p class="muted">Bản ghi cũ chỉ có điểm, chưa có câu trả lời chi tiết.</p>';
- const qs=make(s,e);return qs.map((q,i)=>{if(q.kind==='info')return '';const a=r.answers[i],filled=String(a??'').trim()!=='';const value=q.kind==='mc'&&filled?(q.opts[letters.indexOf(a)]||a):a;let verdict=!filled?'Chưa trả lời':isAuto(q)?(isRight(q,a)?'✓ Đúng':'✗ Sai'):'Phụ huynh xem xét';let c=!filled?'muted':isAuto(q)?(isRight(q,a)?'right':'wrong'):'manual';return '<div class="detailq"><b>'+esc(q.label)+' · '+esc(q.prompt)+'</b><p>Con trả lời: '+esc(value||'—')+'</p><p class="'+c+'">'+verdict+'</p>'+(!isDraft&&isAuto(q)?'<p>Đáp án: '+esc(q.kind==='mc'?q.opts[letters.indexOf(q.correct)]:q.correct)+'</p>':'')+'</div>'}).join('')+(!isDraft?'<details><summary>Gợi ý chấm toàn đề</summary><div class="review">'+esc(e.key)+'</div></details>':'')
+ const qs=make(s,e);return qs.map((q,i)=>{if(q.kind==='info')return '';const a=r.answers[i],filled=String(a??'').trim()!=='';const value=q.kind==='mc'&&filled?(q.opts[letters.indexOf(a)]||a):a;let verdict=!filled?'Chưa trả lời':isAuto(q)?(isRight(q,a)?'✓ Đúng':'✗ Sai'):'Phụ huynh xem xét';let c=!filled?'muted':isAuto(q)?(isRight(q,a)?'right':'wrong'):'manual';return '<div class="detailq"><b>'+esc(q.label)+' · '+esc(q.prompt)+'</b><p>Con trả lời: '+esc(value||'—')+'</p><p class="'+c+'">'+verdict+'</p>'+('<p class="right">Đáp án/gợi ý: '+esc(answerText(s,e,q))+'</p><p><b>Hướng dẫn:</b> '+esc(guideText(s,e,q))+'</p>')+'</div>'}).join('')+(!isDraft?'<details><summary>Gợi ý chấm toàn đề</summary><div class="review">'+esc(e.key)+'</div></details>':'')
 }
 function parentDashboard(data){
  const d=data?.drafts||[],hist=data?.history||[];
  return '<div class="summarygrid"><div><strong>'+hist.length+'</strong><small>Bài đã nộp</small></div><div><strong>'+d.length+'</strong><small>Bài đang làm</small></div></div><p class="muted">Cập nhật: '+esc(dateText(data?.updated))+'</p><h3>📚 Bài đang làm</h3>'+(d.length?d.map(r=>'<details class="resultcard"><summary>'+esc(r.name+' · '+r.title)+' — '+r.answered+'/'+r.total+' câu</summary><progress value="'+Number(r.answered||0)+'" max="'+Math.max(1,Number(r.total||1))+'"></progress><small>Cập nhật '+esc(dateText(r.updated))+(r.deadline?' · Hết giờ lúc '+esc(dateText(r.deadline)):'')+'</small>'+detailMarkup(r,true)+'</details>').join(''):'<p class="muted">Chưa có bài đang làm.</p>')+'<h3>📊 Kết quả đã nộp</h3>'+(hist.length?hist.slice().reverse().map(r=>'<details class="resultcard"><summary>'+esc(r.name+' · '+r.title)+' — '+esc(r.score)+'/'+esc(r.max)+'</summary><p>'+esc(r.date||dateText(r.finished))+' · '+esc(r.elapsed!=null?duration(r.elapsed):'Chưa có thời lượng')+(r.expired?' · Tự nộp khi hết giờ':'')+'</p>'+detailMarkup(r,false)+'</details>').join(''):'<p class="muted">Chưa có kết quả.</p>')
 }
 function parentPage(){
- stop();leaveParent();app.innerHTML='<button id="parentBack">← Trang chủ</button><h2>👨‍👩‍👧 Khu vực phụ huynh</h2><div class="panel"><h3>Trên thiết bị này</h3><p>Kiểm tra bài đang làm, lịch sử và từng câu trả lời.</p><button id="parentLocal" class="primary">Xem bài trên máy này</button></div><div class="panel"><h3>Xem từ điện thoại khác</h3><p>Trên máy của con, bật chia sẻ trong mục Kết nối phụ huynh. Sao chép mã 32 ký tự vào ô dưới đây. Chỉ chia sẻ mã với người thân.</p><label for="parentCode">Mã ghép nối</label><input id="parentCode" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Nhập mã ghép nối"><div class="bar" style="margin-top:10px"><button id="parentConnect" class="primary">Xem bài của con</button><button id="parentForget">Ngắt xem từ xa</button></div><p id="parentStatus" class="muted" aria-live="polite"></p></div><div class="panel" id="parentResults"></div>';
+ stop();leaveParent();app.innerHTML='<button id="parentBack">← Trang chủ</button><h2>👨‍👩‍👧 Khu vực phụ huynh</h2><button id="guideOpen" class="primary">Kho đáp án & hướng dẫn từng câu</button><div class="panel"><h3>Trên thiết bị này</h3><p>Kiểm tra bài đang làm, lịch sử và từng câu trả lời.</p><button id="parentLocal" class="primary">Xem bài trên máy này</button></div><div class="panel"><h3>Xem từ điện thoại khác</h3><p>Trên máy của con, bật chia sẻ trong mục Kết nối phụ huynh. Sao chép mã 32 ký tự vào ô dưới đây. Chỉ chia sẻ mã với người thân.</p><label for="parentCode">Mã ghép nối</label><input id="parentCode" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Nhập mã ghép nối"><div class="bar" style="margin-top:10px"><button id="parentConnect" class="primary">Xem bài của con</button><button id="parentForget">Ngắt xem từ xa</button></div><p id="parentStatus" class="muted" aria-live="polite"></p></div><div class="panel" id="parentResults"></div>';
  const results=document.getElementById('parentResults'),status=document.getElementById('parentStatus'),field=document.getElementById('parentCode');
  field.value=read('family-parent','');results.innerHTML=parentDashboard(collect());
- document.getElementById('parentBack').onclick=home;
+ document.getElementById('parentBack').onclick=home;document.getElementById('guideOpen').onclick=()=>guideLibrary(parentPage);
  document.getElementById('parentLocal').onclick=()=>{leaveParent();results.innerHTML=parentDashboard(collect());status.textContent='Đang xem dữ liệu trên máy này.'};
  document.getElementById('parentForget').onclick=()=>{leaveParent();write('family-parent','');field.value='';results.innerHTML=parentDashboard(collect());status.textContent='Đã ngắt xem từ xa.'};
  document.getElementById('parentConnect').onclick=()=>{
@@ -172,6 +172,64 @@ function sweepExpired(){
  let hist=read('history',[]),changed=false;
  for(const s of BANK)for(let i=0;i<s.exams.length;i++){let k=s.id+'-'+i,d=read(k,null);if(!d?.deadline||Date.now()<d.deadline)continue;if(!done&&subject?.id===s.id&&exam?.index===i&&document.getElementById('time'))continue;hist.push(recordFor(s,s.exams[i],i,make(s,s.exams[i]),d.draft||{},d.start,d.deadline,d.limitMinutes,true));try{localStorage.removeItem(PREFIX+k)}catch{}changed=true}
  if(changed){write('history',hist.slice(-100));queueSync(true)}
+}
+
+
+function answerText(s,e,q){
+ if(isAuto(q))return q.kind==='mc'?q.correct+'. '+q.opts[letters.indexOf(q.correct)]:String(q.correct);
+ if(q.answer)return q.answer;
+ if(q.label==='Tập làm văn')return 'Bám đúng đề, có mở bài, thân bài, kết bài; diễn đạt rõ ràng, đúng chính tả. Không có một đáp án duy nhất.';
+ if(s.id==='anh'){let m=e.key.match(/Writing 24–26 \(ví dụ\):\s*([\s\S]*?)\nSpeaking:/);if(m&&/^(24|25|26)$/.test(q.label))return m[1].split('|')[+q.label-24]?.replace(/\n/g,' ').trim()||'Câu trả lời phù hợp với bản thân.';if(q.label==='Speaking')return e.key.match(/Speaking:\s*([\s\S]*?)\nListening script/)?.[1]||'Trả lời đúng nội dung, dễ hiểu.'}
+ const n=q.label.match(/\d+/)?.[0];
+ if(q.label.startsWith('Bài')&&n){let m=e.key.match(new RegExp('Bài '+n+':\\s*([\\s\\S]*?)(?=Bài \\d+:|$)'));if(m)return m[1].trim()}
+ if(n){let m=e.key.match(new RegExp('(?:^|[;\\s])'+n+'\\.\\s*([\\s\\S]*?)(?=\\s+\\d+\\.\\s|$)'));if(m)return m[1].trim().replace(/;$/,'')}
+ return 'Xem đáp án toàn đề bên dưới; câu mở có thể có nhiều cách trả lời.';
+}
+function guideText(s,e,q){
+ let p=q.prompt||'',a=answerText(s,e,q),low=p.toLowerCase();
+ if(s.id==='toan'){
+  if(/chữ số hàng|số gồm|giá trị của chữ số/i.test(p))return 'Xác định các hàng từ phải sang trái: đơn vị, chục, trăm, nghìn, chục nghìn, trăm nghìn, triệu. Tìm chữ số hoặc giá trị ở hàng được hỏi. Kết quả: '+a+'.';
+  if(/liền sau|liền trước/i.test(p))return 'Số liền sau bằng số đã cho cộng 1; số liền trước bằng số đã cho trừ 1. Kết quả: '+a+'.';
+  if(/làm tròn/i.test(p))return 'Xác định hàng làm tròn. Chữ số ngay bên phải từ 5 trở lên thì tăng hàng đó 1; nhỏ hơn 5 thì giữ nguyên. Thay các chữ số phía sau bằng 0. Nếu hỏi số bé nhất làm tròn đến một giá trị, lấy giá trị đó trừ nửa đơn vị của hàng làm tròn. Kết quả: '+a+'.';
+  if(/tấn|tạ|ki-lô-gam|kg/.test(low))return 'Đổi cùng đơn vị: 1 tấn = 1 000 kg; 1 tạ = 100 kg; 1 yến = 10 kg. Cộng các phần hoặc so sánh theo yêu cầu. Kết quả: '+a+'.';
+  if(/giờ.*phút|phút.*giây/.test(low))return 'Đổi 1 giờ = 60 phút; 1 phút = 60 giây, rồi cộng phần còn lại. Kết quả: '+a+'.';
+  if(/chu vi|diện tích|chiều dài|chiều rộng/.test(low))return 'Tìm chiều dài và chiều rộng. Chu vi hình chữ nhật = (dài + rộng) × 2; diện tích = dài × rộng. Chú ý đơn vị m và m². Kết quả: '+a+'.';
+  if(/góc|hình thoi|hình chữ nhật|hình bình hành|hình vuông/.test(low))return 'Quan sát hình: góc nhọn < 90°, góc vuông = 90°, góc tù nằm giữa 90° và 180°. Hình thoi có bốn cạnh bằng nhau; hình chữ nhật có bốn góc vuông; hình bình hành có các cặp cạnh đối song song. Đối chiếu: '+a+'.';
+  if(/thuận tiện/.test(low))return 'Ghép các số đầu và cuối thành từng cặp có tổng bằng nhau, đếm số cặp rồi nhân. Kết quả: '+a+'.';
+  if(/giá trị.*biểu thức|nếu [ax]/.test(low))return 'Thay giá trị đã cho vào biểu thức; tính nhân/chia trước, cộng/trừ sau. Đáp án: '+a+'.';
+  let m=p.match(/([\d ]+)\s*([+−–×:])\s*([\d ]+)/);
+  if(m)return 'Đặt tính '+m[1].trim()+' '+m[2]+' '+m[3].trim()+' trên giấy. '+(m[2]===':'?'Chia lần lượt từ trái sang phải, nhân và trừ ở mỗi lượt.':m[2]==='×'?'Nhân lần lượt từ hàng đơn vị, nhớ sang hàng tiếp theo.':'Viết thẳng hàng, tính từ phải sang trái, nhớ/mượn khi cần.')+' Kết quả: '+a+'.';
+  if(/thứ tự|sắp xếp/.test(low))return 'So sánh số chữ số, sau đó so sánh từng hàng từ trái sang phải. Sắp theo yêu cầu. Đáp án: '+a+'.';
+ }
+ if(s.id==='anh'){
+  if(/clock matches/i.test(p)){const info=make(s,e).find(x=>x.clocks),t=info?.clocks?.[q.correct];return 'Nghe số giờ và phút: o’clock = 00, fifteen = 15, thirty = 30, forty-five = 45. Kim dài chỉ phút, kim ngắn chỉ giờ. '+(t?'Lời đọc: '+t.join(' ')+'. ':'')+'Chọn '+a+'.'}
+  if(/where.*from|what day|when.*birthday|what can/i.test(p))return 'Tìm từ khóa: from = đến từ đâu, day = thứ, birthday = sinh nhật, can = có thể. Nghe hoặc đọc thông tin phù hợp. Đáp án: '+a+'.';
+  if(p.includes('___')||p.includes(' / '))return 'Xác định chủ ngữ, động từ và từ để hỏi. I đi với am, you/we/they đi với are, he/she/it đi với is; can + động từ nguyên mẫu. Dùng in trước tháng, on trước thứ, at trước giờ. Đối chiếu: '+a+'.';
+  return 'Đọc câu hỏi, gạch từ khóa rồi tìm thông tin trong bài hoặc sắp xếp câu đủ chủ ngữ, động từ. Câu nói/viết mở chấp nhận câu phù hợp. Gợi ý: '+a+'.';
+ }
+ if(s.id==='viet'){
+  if(/danh từ|động từ|tính từ|viết hoa|dấu gạch/.test(low))return 'Danh từ chỉ người, vật, hiện tượng; động từ chỉ hoạt động/trạng thái; tính từ chỉ đặc điểm. Tên riêng viết hoa theo quy tắc. Dấu gạch ngang đầu dòng có thể đánh dấu lời thoại. Áp dụng yêu cầu, đối chiếu '+a+'.';
+  if(q.label==='Tập làm văn'||/viết đoạn|viết bài văn/.test(low))return 'Lập dàn ý: giới thiệu sự việc, kể diễn biến theo thứ tự, nêu kết quả và cảm nghĩ. Viết câu rõ ý, soát viết hoa và dấu câu. '+a;
+  return 'Đọc lại bài, tìm đoạn chứa thông tin; với câu hỏi phẩm chất hoặc bài học, dựa vào lời nói, việc làm của nhân vật và giải thích bằng dẫn chứng. Gợi ý: '+a+'.';
+ }
+ if(s.id==='khoa'){
+  if(/bay hơi|đông đặc|ngưng tụ|nóng chảy|chuyển thể|nước đá/.test(low+' '+a.toLowerCase()))return 'Lỏng → khí là bay hơi; khí → lỏng là ngưng tụ; lỏng → rắn là đông đặc; rắn → lỏng là nóng chảy. Xác định trạng thái trước và sau. Đáp án: '+a+'.';
+  if(/ánh sáng|mắt|nguồn sáng|bóng/.test(low))return 'Xác định nguồn sáng, vật truyền/cản ánh sáng và điều kiện quan sát. Mắt cần ánh sáng vừa đủ; tránh nhìn nguồn sáng mạnh. Đối chiếu '+a+'.';
+  if(/âm thanh|tiếng|thính giác/.test(low))return 'Âm thanh do vật rung phát ra, truyền qua chất rắn, lỏng và khí. Âm thường nhỏ dần khi xa nguồn; tiếng ồn lớn có thể hại tai. Áp dụng: '+a+'.';
+  if(/cây|thực vật|động vật|hô hấp|thức ăn/.test(low))return 'Thực vật cần ánh sáng, nước, không khí, chất khoáng; động vật cần ô-xi, nước và thức ăn phù hợp. Đối chiếu hiện tượng: '+a+'.';
+ }
+ if(s.id==='cong'){
+  if(/gieo|trồng cây con|tạo hốc|trình tự/.test(low))return 'Xác định thứ tự: chuẩn bị chậu, giá thể, giống; gieo hoặc tạo hốc đặt cây con; phủ/lấp phù hợp; tưới nhẹ. Đối chiếu: '+a+'.';
+  if(/tưới|thoát nước|úng|ánh sáng|chăm/.test(low))return 'Xem nhu cầu của cây: độ ẩm vừa đủ, thoát nước, ánh sáng phù hợp. Không tưới quá nhiều; giữ cây và dụng cụ an toàn. Áp dụng: '+a+'.';
+ }
+ if(s.id==='su')return 'Xác định câu hỏi thuộc địa danh, sự kiện, mốc thời gian, phong tục hay bảo vệ môi trường. Đối chiếu bản đồ hoặc bài học và ghi nhớ: '+a+'.';
+ return 'Đọc yêu cầu, xác định kiến thức liên quan. So sánh từng phương án, giải thích vì sao phù hợp với tình huống. Gợi ý: '+a+'.';
+}
+function guideCards(s,e){return make(s,e).filter(q=>q.kind!=='info').map(q=>'<details class="resultcard"><summary>'+esc(q.label)+' · '+esc((q.prompt||'').slice(0,90))+'</summary><p>'+esc(q.prompt)+'</p>'+draw(q.diagram)+'<p class="right">Đáp án/gợi ý: '+esc(answerText(s,e,q))+'</p><p><b>Hướng dẫn:</b> '+esc(guideText(s,e,q))+'</p></details>').join('')}
+function guideLibrary(back=parentPage){
+ stop();leaveParent();app.innerHTML='<button id="guideBack">← Quay lại</button><h2>📚 Kho đáp án & hướng dẫn</h2><div class="panel"><p>Chọn môn, đề và mở từng câu. Hướng dẫn được tạo theo dạng bài; câu mở cần phụ huynh đánh giá.</p><label for="guideSubject">Môn</label><select id="guideSubject">'+BANK.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select><label for="guideExam">Đề</label><select id="guideExam"></select><div id="guideCards"></div></div>';let ss=document.getElementById('guideSubject'),es=document.getElementById('guideExam');
+ const show=()=>{let s=BANK.find(x=>x.id===ss.value),e=s.exams[+es.value];document.getElementById('guideCards').innerHTML=guideCards(s,e)+'<details><summary>Đáp án toàn đề</summary><div class="review">'+esc(e.key)+'</div></details>'};
+ const set=()=>{let s=BANK.find(x=>x.id===ss.value);es.innerHTML=s.exams.map((e,i)=>'<option value="'+i+'">'+esc(e.title)+'</option>').join('');show()};ss.onchange=set;es.onchange=show;document.getElementById('guideBack').onclick=back;set();window.scrollTo(0,0);
 }
 
 home();
