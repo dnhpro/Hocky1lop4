@@ -1,4 +1,4 @@
-import {load,mutate,merge,validInput,validMarks,sha,key} from '../lib/family-data.js';
+import {load,mutate,merge,validInput,validMarks,sha,key,readJournal,appendJournal} from '../lib/family-data.js';
 const valid=s=>/^[a-f0-9]{64}$/.test(s||'');
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private,no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -18,20 +18,19 @@ export default async function handler(req,res){
  if(req.method==='GET'){
  const grades=(await load(gradesPath))?.data||{};
  if(role==='child')return res.status(200).json({role,name:p.name,assignment:p.assignment,grades});
- const old=(await load(dataPath))?.data;const data=old?merge(old,null):null;
- if(data)delete data.devices;
+ const data=await readJournal(base,dataPath);delete data.devices;
  return res.status(200).json({role,name:p.name,assignment:p.assignment,grades,data});
  }
  if(req.method==='PUT'&&role==='child'){
  let d=body.data;if(!validInput(d))return res.status(400).json({error:'invalid data or size'});
  const device=/^[a-f0-9]{32}$/.test(body.device||'')?body.device:'legacy';
- const data=await mutate(dataPath,async old=>{if(roleFor((await load(cfg))?.data)!=='child')throw Object.assign(Error('revoked'),{status:403});return merge(old,d,device)});
+ if(roleFor((await load(cfg))?.data)!=='child')return res.status(403).json({error:'revoked'});const data=await appendJournal(base,dataPath,d,device);
  return res.status(200).json({ok:true,received:d.history.length,historyCount:data.history.length,updated:data.updated});
  }
  if(req.method==='PATCH'&&role==='parent'){
  if('grade'in body){
  const g=body.grade;if(!validMarks(g?.attempt,g?.marks))return res.status(400).json({error:'invalid grade'});
- let data=(await load(dataPath))?.data;if(!data?.history?.some(r=>r.sid+'-'+r.index+'-'+r.finished===g.attempt))return res.status(404).json({error:'attempt not found'});
+ let data=await readJournal(base,dataPath);if(!data?.history?.some(r=>r.sid+'-'+r.index+'-'+r.finished===g.attempt))return res.status(404).json({error:'attempt not found'});
  await mutate(gradesPath,old=>({...old,[g.attempt]:{marks:g.marks,updated:Date.now()}}));return res.status(200).json({ok:true})
  }
  if('childToken'in body&&(!valid(body.childToken)||body.childToken.slice(0,32)!==id||body.childToken===token))return res.status(400).json({error:'invalid child'});
