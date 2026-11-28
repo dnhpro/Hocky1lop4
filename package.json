@@ -1,0 +1,17 @@
+{
+  "name": "hocky1lop4",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-audio.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0",
+    "text2wav": "0.0.14",
+    "@breezystack/lamejs": "1.2.7"
+  }
+}
