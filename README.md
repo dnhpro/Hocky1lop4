@@ -66,3 +66,12 @@ Repo đang private. GitHub Free chỉ hỗ trợ Pages với repo public; các g
 - Phụ huynh dùng Quản lý học sinh & giao bài để nhập điểm từng câu tự luận, phần nói hoặc đọc thành tiếng; API chỉ chấp nhận quyền phụ huynh, giới hạn điểm theo từng câu, lưu riêng với dữ liệu học sinh. Học sinh tải điểm cập nhật khi mở trang chủ đã liên kết. Mã ghép nối cũ chỉ xem từ xa; có thể chấm cục bộ trên cùng thiết bị.
 - 6 đề Tiếng Việt ban đầu: đọc hiểu 7 + đọc thành tiếng 3 (phụ huynh chấm) + viết 10, lấy tổng chia 2. Đề Khoa học gốc tổng 9,5, quy đổi ×10/9,5. 150 đề còn lại giữ tổng 10. Điểm từng phần làm tròn 2 chữ số khi hiển thị.
 - Đã kiểm thử tính điểm và hiển thị 157 đề bằng DOM giả lập; API phân quyền, điểm vượt giới hạn, lưu/đọc điểm được kiểm thử với kho giả lập. Bài cũ không có câu trả lời chi tiết vẫn không thể chấm từng câu.
+
+
+## V3.3.1 – Khôi phục đồng bộ và bảo mật
+
+- Học sinh: Liên kết học sinh → gửi lại bài đã làm. Trang chủ hiển thị trạng thái đồng bộ và số bài trên máy chủ. Khi mất mạng, giữ bài trên máy, thử lại với backoff, khi mở trang hoặc online. Hồ sơ mới yêu cầu xác nhận nếu nhập cả lịch sử cũ. Không xóa dữ liệu trình duyệt trước khi đồng bộ thành công.
+- Phụ huynh: Quản lý học sinh & giao bài → mở đúng hồ sơ → Làm mới kết quả. Kết nối 32 ký tự cũ còn được hỗ trợ riêng để đọc dữ liệu cũ. Mỗi lô lịch sử được lưu vào journal riêng, không ghi đè `data.json` cũ, gộp và chống trùng theo lần nộp. Bản nháp theo thiết bị; dữ liệu cũ không còn trên máy hoặc server không thể tái tạo.
+- Máy chủ kiểm tra dữ liệu đầu vào, tính lại điểm khách quan từ câu trả lời bằng rubric riêng, không tin tổng điểm gửi lên. Bản ghi thiếu câu trả lời có nhãn chưa xác minh. Chỉ mã phụ huynh có quyền lưu điểm tự luận trên máy chủ.
+- CSP script-src self, JS và CSS tách riêng khi build, escape nội dung, sửa so sánh số và kiểm tra dữ liệu null; cải thiện ô nhập mã, trạng thái đồng bộ và chống làm mới trong lúc nhập điểm.
+- Kiểm thử production V3.3.1: 25 bài cũ + 2 lần ghi đồng thời = 27 bài; gửi lại không nhân đôi; từ chối dữ liệu sai và mã con ghi điểm; hai browser context độc lập ở 320/390px nộp bài và phụ huynh thấy bài thứ 28. Dữ liệu QA giả lập, không sử dụng bài thật của con. Chưa kiểm thử iOS/Android vật lý. Kho đáp án vẫn nằm trong client cho chế độ ôn tập offline; không phải hệ thống thi chống gian lận. Thời hạn hiện vẫn tính trên thiết bị, chưa có phiên thi do máy chủ xác thực. Journal tăng số lượt đọc Blob; theo dõi quota Hobby nếu sử dụng lớn.
