@@ -57,7 +57,7 @@ export default async function handler(req,res){
    if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');
    if((old.children||[]).length>=10)throw err(400,'Tối đa 10 học sinh mỗi tài khoản.');
    if(old.children.some(c=>c.name.normalize('NFC').toLowerCase()===name.normalize('NFC').toLowerCase()))throw err(409,'Tên học sinh đã tồn tại. Hãy dùng tên phân biệt.');
-   await mutate('family/v3/'+sha(id)+'/profile.json',cfg=>{if(cfg&&cfg.parent!==sha(parentToken))throw err(409,'Xung đột hồ sơ.');return cfg||{name,parent:sha(parentToken),child:sha(childToken),assignment:null}});
+   await mutate('family/v3/'+sha(id)+'/profile.json',cfg=>{if(cfg&&cfg.parent!==sha(parentToken))throw err(409,'Xung đột hồ sơ.');return cfg||{name,parent:sha(parentToken),child:sha(childToken),assignment:null,account:sha(u)}});
    return {...old,children:[...old.children,{id,name,parentToken,childToken}]};
   });return res.status(200).json({username:u,children:publicChildren(a)});
  }
@@ -68,9 +68,9 @@ export default async function handler(req,res){
    if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');
    if(old.children.some(c=>c.id===id))return old;
    if(old.children.length>=10)throw err(400,'Tối đa 10 học sinh mỗi tài khoản.');
-   const p=(await load(cfgPath))?.data;if(!p||p.parent!==sha(parentToken))throw err(403,'Mã không đúng quyền phụ huynh.');
+   const p=(await load(cfgPath))?.data;if(!p||p.parent!==sha(parentToken)||p.account&&p.account!==sha(u))throw err(403,'Mã không đúng quyền phụ huynh hoặc hồ sơ đã thuộc tài khoản khác.');
    if(old.children.some(c=>c.name.normalize('NFC').toLowerCase()===p.name.normalize('NFC').toLowerCase()))throw err(409,'Tên học sinh đã tồn tại.');
-   await mutate(cfgPath,cfg=>{if(!cfg||cfg.parent!==sha(parentToken))throw err(403,'Mã không đúng quyền phụ huynh.');return {...cfg,child:sha(childToken)}});
+   await mutate(cfgPath,cfg=>{if(!cfg||cfg.parent!==sha(parentToken)||cfg.account&&cfg.account!==sha(u))throw err(403,'Mã không đúng quyền phụ huynh.');return {...cfg,child:sha(childToken),account:sha(u)}});
    return {...old,children:[...old.children,{id,name:p.name,parentToken,childToken}]};
   });return res.status(200).json({username:u,children:publicChildren(a)});
  }
