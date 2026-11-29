@@ -15,6 +15,15 @@ export default async function handler(req,res){
  }
  if(!p)return res.status(404).json({error:'not found'});
  const role=roleFor(p);if(!role)return res.status(403).json({error:'forbidden'});
+ // Account-owned profiles require both the per-student parent capability and a current account session.
+ if(role==='parent'&&p.account){
+  const session=String(req.headers['x-parent-session']||'');
+  if(!valid(session)||!valid(p.account))return res.status(403).json({error:'parent session required'});
+  const a=(await load('accounts/v1/'+p.account+'/account.json'))?.data;
+  if(!a||!Array.isArray(a.sessions)||!a.sessions.some(s=>s.hash===sha(session)&&s.exp>Date.now()))return res.status(403).json({error:'parent session expired'});
+  if(!Array.isArray(a.children)||!a.children.some(c=>c.id===id&&c.parentToken===token))return res.status(403).json({error:'profile not owned'});
+ }
+
  if(req.method==='GET'){
  const grades=(await load(gradesPath))?.data||{};
  if(role==='child')return res.status(200).json({role,name:p.name,assignment:p.assignment,grades});
