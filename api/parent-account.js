@@ -79,6 +79,13 @@ export default async function handler(req,res){
   const qr=await QRCode.toDataURL(url,{width:280,margin:3,errorCorrectionLevel:'M'});
   return res.status(200).json({code,expires,qr,url,username:u});
  }
+
+ if(action==='setupDevice'){
+  const deviceId=randomBytes(16).toString('hex'),replaceId=String(b.replaceId||''),label=String(b.label||'Thiết bị đang dùng').trim().slice(0,50)||'Thiết bị đang dùng';let roster=null;
+  const a=await mutate(path,old=>{roster=null;if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');if(!old.children?.length)throw err(400,'Thêm ít nhất một học sinh trước khi thiết lập.');const devices=(old.devices||[]).filter(d=>!d.revoked&&d.id!==replaceId);if(devices.length>=12)throw err(409,'Đã đạt giới hạn 12 thiết bị. Hãy thu hồi thiết bị cũ.');roster=old.children.map(c=>({id:c.id,name:c.name,childToken:c.id+randomBytes(16).toString('hex')}));return {...old,devices:[...devices,{id:deviceId,label,created:Date.now(),tokens:roster.map(c=>({id:c.id,hash:sha(c.childToken)}))}]}});
+  if(!roster||!a?.devices?.some(d=>d.id===deviceId))throw err(409,'Thiết lập chưa hoàn tất.');
+  return res.status(200).json({username:u,deviceId,children:roster});
+ }
  if(action==='devices'){
   const a=(await load(path))?.data;if(!auth(a,t))throw err(401,'Phiên đăng nhập đã hết hạn.');
   return res.status(200).json({devices:(a.devices||[]).filter(d=>!d.revoked).map(d=>({id:d.id,label:d.label,created:d.created,students:d.tokens.length}))});
