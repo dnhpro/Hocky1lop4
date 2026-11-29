@@ -28,7 +28,7 @@ export default async function handler(req,res){
  const grades=(await load(gradesPath))?.data||{};
  if(role==='child')return res.status(200).json({role,name:p.name,assignment:p.assignment,mode:p.mode==='assigned'?'assigned':'free',grades});
  const data=await readJournal(base,dataPath);delete data.devices;
- return res.status(200).json({role,name:p.name,assignment:p.assignment,grades,data});
+ return res.status(200).json({role,name:p.name,assignment:p.assignment,mode:p.mode==='assigned'?'assigned':'free',grades,data});
  }
 
  if(req.method==='POST'&&role==='child'&&body.action==='start'){
@@ -42,7 +42,7 @@ export default async function handler(req,res){
  if(req.method==='PUT'&&role==='child'){
  let d=body.data;if(!validInput(d))return res.status(400).json({error:'invalid data or size'});
  const device=/^[a-f0-9]{32}$/.test(body.device||'')?body.device:'legacy';
- if(await roleFor((await load(cfg))?.data)!=='child')return res.status(403).json({error:'revoked'});const live=(await load(cfg))?.data;if(await roleFor(live)!=='child')return res.status(403).json({error:'revoked'});
+ const live=(await load(cfg))?.data;if(await roleFor(live)!=='child')return res.status(403).json({error:'revoked'});
  const allowed=(r,isDraft)=>{if(live.mode!=='assigned')return true;const start=isDraft?Number(r.start):Number(r.finished)-Number(r.elapsed||0);if(start>0&&start<(live.modeSince||0))return true;return [live.assignment,...(live.assignmentLog||[])].some(a=>a&&a.id===r.assignmentId&&a.sid===r.sid&&a.index===r.index&&start>0&&start<=a.due)};
  const rejected=d.history.filter(r=>!allowed(r,false)).map(r=>r.sid+'-'+r.index+'-'+r.finished);const filtered={...d,history:d.history.filter(r=>allowed(r,false)),drafts:d.drafts.filter(r=>allowed(r,true)),...(live.mode==='assigned'?{examProgress:null}:{})};const data=await appendJournal(base,dataPath,filtered,device);
  return res.status(200).json({ok:true,received:filtered.history.length,rejected,historyCount:data.history.length,updated:data.updated});
