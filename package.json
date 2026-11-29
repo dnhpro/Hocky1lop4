@@ -12,6 +12,7 @@
   "dependencies": {
     "@vercel/blob": "2.9.0",
     "text2wav": "0.0.14",
-    "@breezystack/lamejs": "1.2.7"
+    "@breezystack/lamejs": "1.2.7",
+    "qrcode": "1.5.4"
   }
 }
