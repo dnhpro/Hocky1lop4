@@ -1,4 +1,5 @@
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import QRCode from 'qrcode';
 import { promisify } from 'node:util';
 import { load, mutate, sha } from '../lib/family-data.js';
 const derive=promisify(scrypt);
@@ -46,9 +47,47 @@ export default async function handler(req,res){
   if(!auth(a,session))throw err(401,'Tên đăng nhập hoặc thông tin xác thực không đúng.');
   return res.status(200).json({username:u,session,expires:Date.now()+SESSION_MS,...(newRecovery?{recovery:newRecovery}:{}),children:publicChildren(a)});
  }
+
+ if(action==='redeemPair'){
+  const secret=typeof b.secret==='string'?b.secret:'',code=typeof b.code==='string'?b.code:'';
+  if(!cred(secret)&&!/^\d{6}$/.test(code))throw err(400,'Mã kết nối không hợp lệ.');
+  const deviceId=randomBytes(16).toString('hex');
+  const label=String(b.label||'Thiết bị học sinh').trim().slice(0,50)||'Thiết bị học sinh';
+  let roster=null;
+  const a=await mutate(path,old=>{
+   roster=null;
+   if(!old||!old.pair||old.pair.expires<=Date.now()||old.pair.used)throw err(400,'Mã đã hết hạn, đã sử dụng hoặc không đúng.');
+   if(!cred(secret)&&(old.pair.failures||0)>=5)throw err(429,'Đã thử sai quá nhiều lần. Nhờ phụ huynh tạo mã mới.');
+   if(cred(secret)?sha(secret)!==old.pair.secretHash:sha(code)!==old.pair.codeHash)return {...old,pair:{...old.pair,failures:(old.pair.failures||0)+1}};
+   const children=(old.children||[]).filter(c=>old.pair.ids.includes(c.id));if(!children.length)throw err(400,'Không còn hồ sơ học sinh được chọn.');
+   const devices=(old.devices||[]).filter(d=>!d.revoked);if(devices.length>=12)throw err(409,'Đã đạt giới hạn 12 thiết bị. Nhờ phụ huynh thu hồi thiết bị cũ.');
+   roster=children.map(c=>({id:c.id,name:c.name,childToken:c.id+randomBytes(16).toString('hex')}));
+   return {...old,pair:{...old.pair,used:true},devices:[...devices,{id:deviceId,label,created:Date.now(),tokens:roster.map(c=>({id:c.id,hash:sha(c.childToken)}))}]};
+  });
+  if(!roster||!a?.devices?.some(d=>d.id===deviceId))throw err(400,'Mã kết nối không đúng.');
+  return res.status(200).json({username:u,deviceId,children:roster});
+ }
  if(!cred(t))throw err(401,'Cần đăng nhập phụ huynh.');
  if(action==='logout'){await mutate(path,a=>auth(a,t)?{...a,sessions:a.sessions.filter(s=>s.hash!==sha(t))}:undefined);return res.status(200).json({ok:true})}
  if(action==='list'){const a=(await load(path))?.data;if(!auth(a,t))throw err(401,'Phiên đăng nhập đã hết hạn.');return res.status(200).json({username:u,children:publicChildren(a)})}
+
+ if(action==='createPair'){
+  const code=String(randomInt(0,1000000)).padStart(6,'0'),secret=hex(),expires=Date.now()+300000;
+  const ids=Array.isArray(b.ids)?b.ids:[];
+  const a=await mutate(path,old=>{if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');const selected=(old.children||[]).filter(c=>ids.includes(c.id)).map(c=>c.id);if(!selected.length)throw err(400,'Chọn ít nhất một học sinh.');return {...old,pair:{secretHash:sha(secret),codeHash:sha(code),expires,ids:selected,used:false,failures:0}}});
+  const url='https://hocky1lop4.vercel.app/#pair='+encodeURIComponent(u)+'.'+secret;
+  const qr=await QRCode.toDataURL(url,{width:280,margin:3,errorCorrectionLevel:'M'});
+  return res.status(200).json({code,expires,qr,url,username:u});
+ }
+ if(action==='devices'){
+  const a=(await load(path))?.data;if(!auth(a,t))throw err(401,'Phiên đăng nhập đã hết hạn.');
+  return res.status(200).json({devices:(a.devices||[]).filter(d=>!d.revoked).map(d=>({id:d.id,label:d.label,created:d.created,students:d.tokens.length}))});
+ }
+ if(action==='revokeDevice'){
+  if(!/^[a-f0-9]{32}$/.test(b.id||''))throw err(400,'Thiết bị không hợp lệ.');
+  await mutate(path,old=>{if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');return {...old,devices:(old.devices||[]).filter(d=>d.id!==b.id)}});
+  return res.status(200).json({ok:true});
+ }
  if(action==='add'){
   const name=typeof b.name==='string'?b.name.trim().replace(/\s+/g,' '):'';
   if(!name||name.length>50)throw err(400,'Nhập tên học sinh (tối đa 50 ký tự).');
