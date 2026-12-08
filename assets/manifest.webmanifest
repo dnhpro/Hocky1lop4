@@ -1,0 +1,16 @@
+{
+  "name": "Ôn tập học kỳ I lớp 4",
+  "short_name": "Ôn tập lớp 4",
+  "lang": "vi",
+  "description": "Luyện tập 6 môn học kỳ I lớp 4 và xem tiến độ.",
+  "id": "../",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#f8f9f5",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

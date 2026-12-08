@@ -11,7 +11,9 @@ function decodeWav(buf){
  }
  if(!pcm||format!==1||channels!==1||bits!==16)throw Error('Unexpected PCM');return {rate,pcm};
 }
-await fs.mkdir('public/audio',{recursive:true});let html=await fs.readFile('index.html','utf8');const js=html.match(/<script>([\s\S]*?)<\/script>/),css=html.match(/<style>([\s\S]*?)<\/style>/);if(!js||!css)throw Error('Missing app source');await fs.writeFile('public/app-v33.js',js[1]);await fs.writeFile('public/app-v33.css',css[1]);html=html.replace('<script src="https://cdn.tailwindcss.com"></script>','').replace(js[0],'<script defer src="/app-v33.js"></script>').replace(css[0],'<link rel="stylesheet" href="/app-v33.css">');await fs.writeFile('public/index.html',html);
+await fs.mkdir('public/audio',{recursive:true});
+await fs.cp('assets','public/assets',{recursive:true});
+let html=await fs.readFile('index.html','utf8');const js=html.match(/<script>([\s\S]*?)<\/script>/),css=html.match(/<style>([\s\S]*?)<\/style>/);if(!js||!css)throw Error('Missing app source');await fs.writeFile('public/app-v33.js',js[1]);await fs.writeFile('public/app-v33.css',css[1]);html=html.replace('<script src="https://cdn.tailwindcss.com"></script>','').replace(js[0],'<script defer src="/app-v33.js"></script>').replace(css[0],'<link rel="stylesheet" href="/app-v33.css">');await fs.writeFile('public/index.html',html);
 for(let i=0;i<scripts.length;i++){
  const lines=scripts[i].match(/Number \d+\..*?(?=Number \d+\.|$)/g)||[];if(lines.length!==(i<7?8:4))throw Error('Invalid listening script '+(i+1));
  const parts=[];let rate;
