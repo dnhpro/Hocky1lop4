@@ -18,7 +18,7 @@ Web tĩnh dành cho điện thoại, 6 môn, 157 đề chuyển từ các bộ W
 
 1. Đăng nhập https://vercel.com bằng tài khoản GitHub chủ sở hữu repo.
 2. Add New > Project > Import Git Repository > dnhpro/Hocky1lop4.
-3. Chọn Framework Preset Other, Build Command `npm run build`, Output Directory `public` (theo vercel.json). Kết nối Blob private với project để có biến BLOB_READ_WRITE_TOKEN.
+3. Chọn Framework Preset Other, Build Command `npm run build`, Output Directory `public` (theo vercel.json). Kết nối Blob private với project để có biến BLOB_READ_WRITE_TOKEN. Nếu dùng tên miền riêng cho mã QR, đặt `PUBLIC_URL` thành địa chỉ HTTPS gốc (ví dụ `https://ontap.example.com`). Với nhiều tên miền, có thể thêm danh sách địa chỉ tin cậy phân cách bằng dấu phẩy vào `PUBLIC_ALLOWED_ORIGINS`. Nếu để trống, Vercel cung cấp các tên miền production và preview.
 4. Deploy và kiểm tra domain Vercel hiển thị. Không cần đổi repo sang public; cấp quyền cho Vercel truy cập repo. Website sản xuất có thể công khai trong khi mã nguồn GitHub vẫn private; kiểm tra thiết lập Deployment Protection và giới hạn Hobby.
 5. Không có khóa API hoặc biến môi trường bắt buộc.
 
@@ -48,7 +48,7 @@ Repo đang private. GitHub Free chỉ hỗ trợ Pages với repo public; các g
 
 - Máy học: vào Kết nối phụ huynh, đọc thông báo, bật chia sẻ, sao chép mã ngẫu nhiên 32 ký tự. Máy phụ huynh: vào Xem bài làm, nhập mã, bấm Xem bài của con. Một mã dành cho một máy học. Mã là khóa truy cập, không chia sẻ công khai.
 - Đồng bộ bài đang làm và tối đa 20 bài đã nộp; tự làm mới 45 giây, tùy mạng/giới hạn Blob Hobby. Có nút đồng bộ ngay và xóa bản sao server. Không cần tên thật, không ghi dữ liệu học sinh vào repo. Bản ghi trước V2 chỉ có điểm.
-- `npm install && npm run build` tạo 27 MP3 mono, 64 kbps trong `public/audio/`; phát bằng HTML audio, không phụ thuộc giọng TTS trên điện thoại. Muốn thử tại máy tính, dùng `npx serve public`; API đồng bộ chỉ hoạt động trên Vercel hoặc khi chạy `vercel dev` với private Blob được cấu hình.
+- `npm ci && npm run build` tạo 27 MP3 mono, 64 kbps trong `public/audio/`; phát bằng HTML audio, không phụ thuộc giọng TTS trên điện thoại. Muốn thử tại máy tính, dùng `npx serve public`; API đồng bộ chỉ hoạt động trên Vercel hoặc khi chạy `vercel dev` với private Blob được cấu hình.
 - Câu tự luận vẫn cần phụ huynh đối chiếu; hệ thống không tự chấm điểm toàn bài nếu có câu mở.
 
 ## V3.1 – Thời gian và tiến độ theo đề

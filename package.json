@@ -4,15 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build-audio.mjs"
+    "build": "node build-audio.mjs",
+    "lint": "eslint ."
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "@vercel/blob": "2.9.0",
-    "text2wav": "0.0.14",
     "@breezystack/lamejs": "1.2.7",
-    "qrcode": "1.5.4"
+    "@vercel/blob": "2.9.0",
+    "qrcode": "1.5.4",
+    "text2wav": "0.0.14"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5"
   }
 }

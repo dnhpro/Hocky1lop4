@@ -2,6 +2,8 @@ import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
 import { promisify } from 'node:util';
 import { load, mutate, sha } from '../lib/family-data.js';
+import { readJsonBody, InvalidJsonBody } from '../lib/request-body.js';
+import { publicOrigin } from '../lib/public-origin.js';
 const derive=promisify(scrypt);
 const hex=()=>randomBytes(32).toString('hex');
 const cred=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -21,7 +23,7 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','private,no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST')return res.status(405).json({error:'method'});
  try{
- const b=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
+ const b=readJsonBody(req.body)||{};
  const u=user(b.username);if(!validUser(u))throw err(400,'Tên đăng nhập không hợp lệ (4–64 ký tự chữ/số, dấu . _ @ -).');
  const path='accounts/v1/'+sha(u)+'/account.json';
  const action=b.action,t=String(req.headers.authorization||'').match(/^Bearer ([a-f0-9]{64})$/)?.[1];
@@ -87,10 +89,12 @@ export default async function handler(req,res){
  if(action==='list'){const a=(await load(path))?.data;if(!auth(a,t))throw err(401,'Phiên đăng nhập đã hết hạn.');return res.status(200).json({username:u,children:publicChildren(a)})}
 
  if(action==='createPair'){
+  const origin=publicOrigin(req.headers);
+  if(!origin)throw err(503,'Chưa cấu hình địa chỉ web để tạo mã QR.');
   const code=String(randomInt(0,1000000)).padStart(6,'0'),secret=hex(),expires=Date.now()+300000;
   const ids=Array.isArray(b.ids)?b.ids:[];
-  const a=await mutate(path,old=>{if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');const selected=(old.children||[]).filter(c=>ids.includes(c.id)).map(c=>c.id);if(!selected.length)throw err(400,'Chọn ít nhất một học sinh.');return {...old,pair:{secretHash:sha(secret),codeHash:sha(code),expires,ids:selected,used:false,failures:0}}});
-  const url='https://hocky1lop4.vercel.app/#pair='+encodeURIComponent(u)+'.'+secret;
+  await mutate(path,old=>{if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');const selected=(old.children||[]).filter(c=>ids.includes(c.id)).map(c=>c.id);if(!selected.length)throw err(400,'Chọn ít nhất một học sinh.');return {...old,pair:{secretHash:sha(secret),codeHash:sha(code),expires,ids:selected,used:false,failures:0}}});
+  const url=new URL('/#pair='+encodeURIComponent(u)+'.'+secret,origin).href;
   const qr=await QRCode.toDataURL(url,{width:280,margin:3,errorCorrectionLevel:'M'});
   return res.status(200).json({code,expires,qr,url,username:u});
  }
@@ -161,5 +165,5 @@ export default async function handler(req,res){
   return res.status(200).json({username:u,children:publicChildren(a)});
  }
  throw err(400,'Yêu cầu không hợp lệ.');
- }catch(e){if(!e.status||e.message==='concurrent update')console.error('account operation failed',e?.name,e.status||503);return res.status(e.status||503).json({error:e.message==='concurrent update'?'Tài khoản đang được cập nhật. Vui lòng thử lại.':e.status?e.message:'Không thể kết nối lưu trữ. Thử lại sau.'})}
+ }catch(e){if(e instanceof InvalidJsonBody)return res.status(400).json({error:e.message});if(!e.status||e.message==='concurrent update')console.error('account operation failed',e?.name,e.status||503);return res.status(e.status||503).json({error:e.message==='concurrent update'?'Tài khoản đang được cập nhật. Vui lòng thử lại.':e.status?e.message:'Không thể kết nối lưu trữ. Thử lại sau.'})}
 }
