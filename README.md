@@ -1,6 +1,6 @@
 # Hocky1lop4 — Ôn tập học kỳ I lớp 4
 
-Web tĩnh dành cho điện thoại, 6 môn, 157 đề chuyển từ các bộ Word ôn tập. Không cần tài khoản học sinh; đồng bộ phụ huynh tùy chọn dùng Vercel Function và kho Blob riêng tư. Mở index.html bằng Chrome/Edge.
+Web tĩnh dành cho điện thoại, 6 môn, 157 đề luyện tập hiện hành. Không cần tài khoản học sinh; đồng bộ phụ huynh tùy chọn dùng Vercel Function và kho Blob riêng tư. Mở index.html bằng Chrome/Edge.
 
 - Chọn môn và đề; tự lưu nháp, thời gian làm bài, lịch sử điểm trên trình duyệt.
 - Tự chấm trắc nghiệm, đúng/sai, thứ tự câu chuyện, phép tính và một số câu viết tiếng Anh. Các câu tự luận, điền mở, phần nói cần phụ huynh chấm. Điểm tự chấm không phải tổng điểm toàn đề.
@@ -10,7 +10,10 @@ Web tĩnh dành cho điện thoại, 6 môn, 157 đề chuyển từ các bộ W
 ## Ngân hàng đề
 
 - 37 đề ban đầu từ các tài liệu ôn tập.
-- 120 đề mở rộng (20 mỗi môn), tự biên soạn theo dạng bài học kỳ I; không phải bản sao đề thi chính thức. Môn Khoa học, Lịch sử và Địa lý, Công nghệ sử dụng ngân hàng câu hỏi phối hợp thành các đề khác nhau, nên có câu được lặp giữa đề.
+- 120 đề luyện thêm hiện hành (20 mỗi môn). Tiếng Việt, Khoa học, Lịch sử và Địa lý, Công nghệ đều có ít nhất 150 câu trắc nghiệm bốn lựa chọn khác nhau, tính trên các đề hiện hành. Một số câu được dùng lại để ôn.
+- 120 đề luyện thêm đã phát hành trước đây nằm trong mục **Đề phiên bản trước**. Bài đã nộp, bản nháp, bài được giao và điểm chấm tay vẫn dùng mã đề và đáp án cũ. Bản chỉnh sửa có chỉ số đề mới.
+- Nguồn câu hỏi mới nằm trong `content/*.txt`. Chạy `npm run content:build` sau khi cập nhật nội dung để sinh đồng thời phần dữ liệu hiện hành trong `index.html` và `lib/grading-bank.js`. Mỗi câu trắc nghiệm viết theo thứ tự câu dẫn, đáp án đúng và ba phương án còn lại, ngăn cách bằng dấu `|`. Dòng bắt đầu bằng `>` là bài đọc, dòng bắt đầu bằng `!` là yêu cầu tự luận và gợi ý chấm.
+- Khi đã phát hành đề, giữ nguyên chỉ số và thứ tự câu/phương án để bài làm đã lưu còn khớp. Nếu cần thay nội dung hoặc thứ tự phương án của một đề đã phát hành, thêm phiên bản với mã đề mới cùng rubric tương ứng.
 - Mỗi đề mở rộng có thang điểm 10. Câu tự luận và nói có gợi ý chấm riêng.
 - Mục "Đề thi các trường" có 41 liên kết theo môn (một số liên kết dùng chung giữa môn hoặc là thư viện nhiều năm). Các đề nguồn chưa nhập nguyên văn vào bộ chấm điểm.
 
@@ -42,7 +45,7 @@ Mở terminal mới rồi chạy start-public.cmd. Cửa sổ Python phục vụ
 Repo đang private. GitHub Free chỉ hỗ trợ Pages với repo public; các gói hỗ trợ private Pages có thể giữ nguyên repo. Vào Settings > Pages > Deploy from a branch > main > /(root) > Save. Kiểm tra URL GitHub hiển thị sau khi triển khai thành công. Việc công khai repo cũng công khai mã và đáp án. Chưa bật Pages qua connector.
 
 ## Kiểm tra
-Đã kiểm thử logic render và điểm tối đa trên 157 đề bằng DOM giả lập. Chưa kiểm thử điện thoại thật.
+`npm test` kiểm tra dữ liệu trình duyệt khớp rubric máy chủ, thang điểm 10, đáp án, lựa chọn trùng, tỷ lệ câu lặp và phân bố A/B/C/D. Bộ test cũng khóa rubric của 157 mã đề cũ để bảo vệ bài đã lưu.
 
 ## V2 – Khu vực phụ huynh và bài nghe MP3
 

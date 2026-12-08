@@ -1,5 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
-import {load,mutate,validInput,validMarks,sha,key,historyRecord,readJournal,appendJournal} from '../lib/family-data.js';
+import {load,mutate,validInput,validMarks,validExamIndex,sha,key,historyRecord,readJournal,appendJournal} from '../lib/family-data.js';
 import {readJsonBody,InvalidJsonBody} from '../lib/request-body.js';
 const valid=s=>/^[a-f0-9]{64}$/.test(s||'');
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
@@ -105,7 +105,7 @@ export default async function handler(req,res){
 
  if(req.method==='POST'&&role==='child'&&body.action==='start'){
   const sid=body.sid,index=body.index;
-  if(!['toan','viet','khoa','su','cong','anh'].includes(sid)||!Number.isInteger(index)||index<0||index>=(sid==='anh'?27:26))return res.status(400).json({error:'invalid exam'});
+  if(!validExamIndex(sid,index))return res.status(400).json({error:'invalid exam'});
   const a=p.assignment,assigned=typeof body.assignmentId==='string'&&a&&a.id===body.assignmentId&&a.sid===sid&&a.index===index&&a.due>Date.now();
   if(body.assignmentId&&!assigned||p.mode==='assigned'&&!assigned)return res.status(403).json({error:'assignment required'});
   let assignment=assigned?a:null;
@@ -138,7 +138,7 @@ export default async function handler(req,res){
  }
  if('mode'in body&&!['free','assigned'].includes(body.mode))return res.status(400).json({error:'invalid mode'});
  if('childToken'in body&&(!valid(body.childToken)||body.childToken.slice(0,32)!==id||body.childToken===token))return res.status(400).json({error:'invalid child'});
- let a=body.assignment;if('assignment'in body&&a!==null){if(!a||!/^[a-f0-9]{32}$/.test(a.id)||!['toan','viet','khoa','su','cong','anh'].includes(a.sid)||!Number.isInteger(a.index)||a.index<0||a.index>=(a.sid==='anh'?27:26)||![15,20,25,30,35,40,45,50,60,75,90].includes(a.minutes)||!Number.isSafeInteger(a.due)||a.due<=Date.now())return res.status(400).json({error:'invalid assignment'});a={id:a.id,sid:a.sid,index:a.index,minutes:a.minutes,due:a.due,timing:'server'}}
+ let a=body.assignment;if('assignment'in body&&a!==null){if(!a||!/^[a-f0-9]{32}$/.test(a.id)||!validExamIndex(a.sid,a.index)||![15,20,25,30,35,40,45,50,60,75,90].includes(a.minutes)||!Number.isSafeInteger(a.due)||a.due<=Date.now())return res.status(400).json({error:'invalid assignment'});a={id:a.id,sid:a.sid,index:a.index,minutes:a.minutes,due:a.due,timing:'server'}}
  await mutate(cfg,async old=>{if(await authorize(old,id,token,session)!=='parent')throw Object.assign(Error('forbidden'),{status:403});return {...old,...('childToken'in body?{child:sha(body.childToken)}:{}),...('assignment'in body?{assignment:a,assignmentLog:[...(old.assignmentLog||[]),...(old.assignment?[old.assignment]:[])].slice(-100)}:{}),...('mode'in body?{mode:body.mode,modeSince:old.mode!==body.mode?Date.now():old.modeSince||0}:{})}});return res.status(200).json({ok:true});
  }
  return res.status(403).json({error:'forbidden'});
