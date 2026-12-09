@@ -1,3 +1,4 @@
+import {limitRequest,registrationChallenge,verifyRegistration} from '../lib/rate-limit.js';
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
 import { promisify } from 'node:util';
@@ -27,7 +28,10 @@ export default async function handler(req,res){
  const u=user(b.username);if(!validUser(u))throw err(400,'Tên đăng nhập không hợp lệ (4–64 ký tự chữ/số, dấu . _ @ -).');
  const path='accounts/v1/'+sha(u)+'/account.json';
  const action=b.action,t=String(req.headers.authorization||'').match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+ if(action==='registrationChallenge'){await limitRequest(req,'register',u+':challenge');return res.status(200).json(registrationChallenge(req,u))}
+ await limitRequest(req,action,u);
  if(action==='register'){
+  await verifyRegistration(req,u,b.proof);
   if(!validPass(b.password))throw err(400,'Mật khẩu phải có 10–128 ký tự.');
   const salt=hex(),passwordHash=await digest(b.password,salt),session=hex(),recovery=hex();
   const a=await mutate(path,old=>{if(old)throw err(409,'Tên đăng nhập đã tồn tại.');return addSession({username:u,salt,passwordHash,recoveryHash:sha(recovery),children:[],sessions:[],created:Date.now()},session)});
@@ -165,5 +169,5 @@ export default async function handler(req,res){
   return res.status(200).json({username:u,children:publicChildren(a)});
  }
  throw err(400,'Yêu cầu không hợp lệ.');
- }catch(e){if(e instanceof InvalidJsonBody)return res.status(400).json({error:e.message});if(!e.status||e.message==='concurrent update')console.error('account operation failed',e?.name,e.status||503);return res.status(e.status||503).json({error:e.message==='concurrent update'?'Tài khoản đang được cập nhật. Vui lòng thử lại.':e.status?e.message:'Không thể kết nối lưu trữ. Thử lại sau.'})}
+ }catch(e){if(e.retryAfter)res.setHeader('Retry-After',String(e.retryAfter));if(e instanceof InvalidJsonBody)return res.status(400).json({error:e.message});if(!e.status||e.message==='concurrent update')console.error('account operation failed',e?.name,e.status||503);return res.status(e.status||503).json({error:e.message==='concurrent update'?'Tài khoản đang được cập nhật. Vui lòng thử lại.':e.status?e.message:'Không thể kết nối lưu trữ. Thử lại sau.'})}
 }

@@ -1,3 +1,4 @@
+import {limitRequest} from '../lib/rate-limit.js';
 import {isDeepStrictEqual} from 'node:util';
 import {load,mutate,validInput,validMarks,validExamIndex,sha,key,historyRecord,readJournal,appendJournal} from '../lib/family-data.js';
 import {readJsonBody,InvalidJsonBody} from '../lib/request-body.js';
@@ -87,7 +88,10 @@ export default async function handler(req,res){
  const id=token.slice(0,32),base='family/v3/'+sha(id)+'/',cfg=base+'profile.json',dataPath=base+'data.json',gradesPath=base+'grades.json';
  const session=String(req.headers['x-parent-session']||'');
  try{
- const body=readJsonBody(req.body)||{},p=(await load(cfg))?.data;
+ const body=readJsonBody(req.body)||{};
+ if(req.method==='PUT')await limitRequest(req,'sync',sha(id));
+ if(req.method==='POST'&&body.action!=='start')await limitRequest(req,'profile',sha(id));
+ const p=(await load(cfg))?.data;
  if(req.method==='POST'&&body.action!=='start'){
  if(!valid(body.childToken)||body.childToken.slice(0,32)!==id||body.childToken===token)return res.status(400).json({error:'invalid child'});
  await mutate(cfg,old=>{if(old)throw Object.assign(Error('exists'),{status:409});return {name:String(body.name||'Học sinh lớp 4').slice(0,50),parent:sha(token),child:sha(body.childToken),assignment:null}});
@@ -142,5 +146,5 @@ export default async function handler(req,res){
  await mutate(cfg,async old=>{if(await authorize(old,id,token,session)!=='parent')throw Object.assign(Error('forbidden'),{status:403});return {...old,...('childToken'in body?{child:sha(body.childToken)}:{}),...('assignment'in body?{assignment:a,assignmentLog:[...(old.assignmentLog||[]),...(old.assignment?[old.assignment]:[])].slice(-100)}:{}),...('mode'in body?{mode:body.mode,modeSince:old.mode!==body.mode?Date.now():old.modeSince||0}:{})}});return res.status(200).json({ok:true});
  }
  return res.status(403).json({error:'forbidden'});
- }catch(e){if(e instanceof InvalidJsonBody)return res.status(400).json({error:e.message});console.error('family v3 failed',e?.name);return res.status(e.status||503).json({error:e.status?'request rejected':'storage unavailable'})}
+ }catch(e){if(e.retryAfter){res.setHeader('Retry-After',String(e.retryAfter));return res.status(429).json({error:e.message})}if(e instanceof InvalidJsonBody)return res.status(400).json({error:e.message});console.error('family v3 failed',e?.name);return res.status(e.status||503).json({error:e.status?'request rejected':'storage unavailable'})}
 }
