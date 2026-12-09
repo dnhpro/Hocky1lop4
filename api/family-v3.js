@@ -1,7 +1,6 @@
 import {derivedParentToken,parentHash,legacyChildHash} from '../lib/parent-credentials.js';
 import {limitRequest} from '../lib/rate-limit.js';
-import {isDeepStrictEqual} from 'node:util';
-import {load,mutate,validInput,validMarks,validExamIndex,sha,key,historyRecord,readJournal,appendJournal} from '../lib/family-data.js';
+import {load,mutate,validInput,validMarks,validExamIndex,sha,historyRecord,readJournal,appendJournal,saveAssigned} from '../lib/family-data.js';
 import {readJsonBody,InvalidJsonBody} from '../lib/request-body.js';
 const valid=s=>/^[a-f0-9]{64}$/.test(s||'');
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
@@ -50,24 +49,13 @@ async function syncV3(base,dataPath,profile,d,device,receivedAt){
   const start=isDraft?r.start:r.finished-(r.elapsed||0);
   return profile.mode!=='assigned'||start>0&&start<(profile.modeSince||0);
  };
- const assigned=d.history.filter(r=>validId(r.assignmentId));
- const older=assigned.some(r=>matchingAssignment(r)?.timing!=='server')?(await readJournal(base,dataPath)).history:[];
- const accepted=[],rejected=[],history=[],drafts=[];
+ const rejected=[],history=[],drafts=[];
+ let assignedCount=0;
  for(const record of d.history){
   let saved=false;
   if(validId(record.assignmentId)){
-   const normalized=historyRecord(record);
-   const prior=older.filter(r=>r.assignmentId===record.assignmentId);
-   if(prior.length){
-    saved=prior.some(r=>key(r)===key(normalized));
-   }else if(matchingAssignment(record)){
-    const pathname=base+'history-journal/assigned-'+record.assignmentId+'.json';
-    const result=await mutate(pathname,async old=>{
-     if(!old&&await allowed(record,false))return {history:[normalized],updated:receivedAt};
-    });
-    saved=isDeepStrictEqual(result?.history?.[0],normalized);
-   }
-   if(saved)accepted.push(normalized);
+   saved=await saveAssigned(base,dataPath,historyRecord(record),()=>allowed(record,false),receivedAt);
+   if(saved)assignedCount++;
   }else if(!record.assignmentId&&freeAllowed(record,false)){
    history.push(record);
    saved=true;
@@ -78,8 +66,8 @@ async function syncV3(base,dataPath,profile,d,device,receivedAt){
   if(record.assignmentId?await allowed(record,true):freeAllowed(record,true))drafts.push(record);
  }
  const filtered={...d,history,drafts,...(profile.mode==='assigned'?{examProgress:null}:{})};
- const data=await appendJournal(base,dataPath,filtered,device,accepted);
- return {ok:true,received:history.length+accepted.length,rejected,historyCount:data.history.length,updated:data.updated};
+ const data=await appendJournal(base,dataPath,filtered,device);
+ return {ok:true,received:history.length+assignedCount,rejected,historyCount:data.history.length,updated:data.updated};
 }
 
 export default async function handler(req,res){
@@ -115,9 +103,8 @@ export default async function handler(req,res){
   if(body.assignmentId&&!assigned||p.mode==='assigned'&&!assigned)return res.status(403).json({error:'assignment required'});
   let assignment=assigned?a:null;
   if(assigned){
-   const stored=a.timing==='server'?(await load(base+'history-journal/assigned-'+a.id+'.json'))?.data:null;
-   const older=a.timing==='server'?null:await readJournal(base,dataPath);
-   if(stored||older?.history.some(r=>r.assignmentId===a.id))return res.status(409).json({error:'assignment already submitted'});
+   const journal=await readJournal(base,dataPath);
+   if(journal.submittedAssignments[a.id])return res.status(409).json({error:'assignment already submitted'});
    if(a.timing==='server'){
     const attempt=await mutate(attemptPath(base,a.id),old=>{
      if(!old){const startedAt=Date.now();return {startedAt,deadline:Math.min(a.due,startedAt+a.minutes*60_000)}}
