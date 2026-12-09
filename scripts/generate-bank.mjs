@@ -143,12 +143,19 @@ for(const s of subjects){
  editions[s.id]=newExams.map(e=>({...e,key:answerKey(e.items)}));
 }
 const current=JSON.stringify(editions)+'\n';
-const rubric=rubricSource(buildRubric(readBrowserBank({...source,current})));
-if(check){
- if(current!==source.current||await readFile(rubricPath,'utf8')!==rubric){
-  throw Error('Ngân hàng đề chưa đồng bộ. Chạy npm run content:build.');
- }
-}else{
- await writeFile(currentPath,current);
- await writeFile(rubricPath,rubric);
+const merged=readBrowserBank({...source,current});
+const files=new Map([[currentPath,current],[rubricPath,rubricSource(buildRubric(merged))]]);
+const dataDirectory=new URL('../src/data/',import.meta.url);
+const original=JSON.parse(source.legacy);
+const catalog=original.map(subject=>{
+ const exams=[...subject.exams.map(e=>e.title.startsWith('Đề mở rộng')?{...e,archived:true}:e),...editions[subject.id]];
+ files.set(new URL(subject.id+'.json',dataDirectory),JSON.stringify(exams)+'\n');
+ const metadata=exams.map(({title,displayNumber,archived,audioIndex})=>({title,displayNumber,archived,audioIndex}));
+ return {...subject,exams:metadata};
+});
+files.set(new URL('catalog.json',dataDirectory),JSON.stringify(catalog)+'\n');
+for(const [path,body] of files){
+ if(check){
+  if(await readFile(path,'utf8')!==body)throw Error('Ngân hàng đề chưa đồng bộ: '+path.pathname+'. Chạy npm run content:build.');
+ }else await writeFile(path,body);
 }

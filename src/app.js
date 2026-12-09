@@ -1,11 +1,6 @@
 
 import AUDIO_FILES from '../assets/audio-files.json' with {type:'json'};
-import BANK from './data/legacy.json' with {type:'json'};
-import CURRENT_EXAMS from './data/current.json' with {type:'json'};
-for(const subject of BANK){
- for(const exam of subject.exams)if(exam.title.startsWith('Đề mở rộng'))exam.archived=true;
- subject.exams.push(...(CURRENT_EXAMS[subject.id]||[]));
-}
+import {BANK,loadSubject} from './catalog.js';
 const app=document.getElementById('app');const BASE_PREFIX='hocky1lop4-v1-';let PREFIX=BASE_PREFIX,activeStudent=null,guestMode=false,parentAccount=null,parentAccess='',parentMode=false,parentLockTimer=0,studyMode='unknown',openingExam=false;
 let toastTimer=0;
 function showToast(message){
@@ -51,7 +46,29 @@ function studentPicker(message=''){stop();leaveParent();stopFamilyPoll();parentM
  document.getElementById('pickerParent').onclick=parentManage;document.getElementById('joinDevice').onclick=()=>pairStudentPage();const guest=document.getElementById('guestStudy');if(guest)guest.onclick=()=>chooseStudent(null);
  window.scrollTo(0,0);
 }
-function chooseStudent(c){if(sendBusy||syncBusy){showToast('Bài làm đang đồng bộ. Vui lòng thử lại sau khi hoàn tất.');return}stop();stopFamilyPoll();leaveParent();clearTimeout(sendTimer);clearTimeout(syncTimer);lastSent=0;lastSync=0;sendFailures=0;sendAgain=false;syncPending=false;subject=undefined;exam=undefined;items=[];draft={};done=true;activeAssignment=null;
+function loadSavedSubjects(prefix){
+ const saved=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(prefix+key))??fallback}catch{return fallback}};
+ const history=saved('history',[]);
+ const completed=saved('exam-index',{});
+ return Promise.all(BANK.filter(s=>{
+  const examPrefix=s.id+'-';
+  return (Array.isArray(history)&&history.some(r=>r&&(r.sid===s.id||r.name===s.name)))||
+   Object.keys(completed).some(key=>key.startsWith(examPrefix))||
+   [...s.exams.keys()].some(i=>saved(examPrefix+i,null)!==null);
+ }).map(s=>loadSubject(s.id)));
+}
+function loadProgressSubjects(data){
+ const records=[...(data?.history||[]),...(data?.drafts||[])];
+ const completed=Object.keys(data?.examProgress?.completed||{});
+ return Promise.all(BANK.filter(s=>records.some(r=>r&&(r.sid===s.id||r.name===s.name))||completed.some(key=>key.startsWith(s.id+'-'))).map(s=>loadSubject(s.id)));
+}
+let pendingStudent=0;
+async function chooseStudent(c){
+ const order=++pendingStudent,page=app.firstElementChild;
+ try{await loadSavedSubjects(c?BASE_PREFIX+'student-'+c.id+'-':BASE_PREFIX)}
+ catch{showToast('Chưa tải được bài đã lưu. Thử lại sau.');return}
+ if(order!==pendingStudent||page!==app.firstElementChild)return;
+ if(sendBusy||syncBusy){showToast('Bài làm đang đồng bộ. Vui lòng thử lại sau khi hoàn tất.');return}stop();stopFamilyPoll();leaveParent();clearTimeout(sendTimer);clearTimeout(syncTimer);lastSent=0;lastSync=0;sendFailures=0;sendAgain=false;syncPending=false;subject=undefined;exam=undefined;items=[];draft={};done=true;activeAssignment=null;
  activeStudent=c?{id:c.id,name:c.name}:null;guestMode=!c;studyMode=c?'unknown':'free';PREFIX=c?BASE_PREFIX+'student-'+c.id+'-':BASE_PREFIX;if(c){if(!write('v3-child',c.childToken)){showToast('Thiết bị không lưu được hồ sơ.');activeStudent=null;guestMode=false;PREFIX=BASE_PREFIX;studentPicker();return}write('last-family-scope',c.id)}learningHome();window.scrollTo(0,0)}
 
 function pairStudentPage(initial=null){
@@ -186,7 +203,10 @@ function bindSchoolCatalogue(){
  update();
 }
 
-function list(id){
+async function list(id){
+ const page=app.firstElementChild;
+ try{await loadSubject(id)}catch{showToast('Chưa tải được đề môn này. Thử lại sau.');return}
+ if(page!==app.firstElementChild)return;
  if(activeStudent&&studyMode!=='free'){learningHome();return}
  stop();stopFamilyPoll();sweepExpired();
  subject=BANK.find(s=>s.id===id);
@@ -270,6 +290,7 @@ function normalize(v){return String(v??'').normalize('NFC').toLowerCase().trim()
 function isAuto(q){return (q.kind==='mc'||q.kind==='exact')&&q.correct!=null&&q.correct!==''}
 function isRight(q,a){if(!isAuto(q)||!String(a??'').trim())return false;if(q.kind==='mc')return a===q.correct;if(q.numeric){let x=numericInteger(a),y=numericInteger(q.correct);return Number.isSafeInteger(x)&&x===y}return normalize(a)===normalize(q.correct)}
 function make(subject,exam){
+ if(!exam.text&&!exam.items)return [];
  if(exam.items)return exam.items;
  const raw=makeRaw(subject,exam),out=[];const id=subject.id,key=exam.key;
  for(const q of raw){
@@ -452,7 +473,7 @@ function parentPage(){
  document.getElementById('parentConnect').onclick=()=>{
   const code=field.value.trim().toLowerCase().replace(/\s+/g,'');if(!validCode(code)){status.textContent='Mã phải gồm 32 ký tự chữ a–f hoặc số 0–9.';return}
   leaveParent();let generation=parentGeneration;write('family-parent',code);field.value=code;let busy=false;
-  const refresh=async()=>{if(busy||generation!==parentGeneration)return;busy=true;status.textContent='Đang tải dữ liệu…';try{const d=await familyRequest('GET',code);if(generation!==parentGeneration)return;const open=[...results.querySelectorAll('details.resultcard')].map((el,i)=>el.open?i:-1);results.innerHTML=parentDashboard(d);results.querySelectorAll('details.resultcard').forEach((el,i)=>{if(open.includes(i))el.open=true});status.textContent='Đã kết nối · tự làm mới mỗi 45 giây.'}catch(e){if(generation===parentGeneration)status.textContent=e.message}finally{busy=false}};
+  const refresh=async()=>{if(busy||generation!==parentGeneration)return;busy=true;status.textContent='Đang tải dữ liệu…';try{const d=await familyRequest('GET',code);await loadProgressSubjects(d);if(generation!==parentGeneration)return;const open=[...results.querySelectorAll('details.resultcard')].map((el,i)=>el.open?i:-1);results.innerHTML=parentDashboard(d);results.querySelectorAll('details.resultcard').forEach((el,i)=>{if(open.includes(i))el.open=true});status.textContent='Đã kết nối · tự làm mới mỗi 45 giây.'}catch(e){if(generation===parentGeneration)status.textContent=e.message}finally{busy=false}};
   refresh();parentTimer=setInterval(refresh,45000)
  };
  window.scrollTo(0,0)
@@ -478,7 +499,7 @@ function remaining(ms){let s=Math.max(0,Math.ceil(ms/1000));return String(Math.f
 function recordFor(s,e,i,qs,a,start,end,min,expired,assignment=null){return {sid:s.id,index:i,name:s.name,title:e.title,score:qs.reduce((v,q,j)=>v+(isRight(q,a[j])?q.pts:0),0),max:qs.filter(isAuto).reduce((v,q)=>v+q.pts,0),date:new Date(end).toLocaleDateString('vi-VN'),finished:end,elapsed:Math.max(0,end-start),answers:{...a},limitMinutes:min,expired:!!expired,assignmentId:assignment?.id||null}}
 function sweepExpired(){
  let hist=safeHistory(read('history',[])),changed=false;
- for(const s of BANK)for(let i=0;i<s.exams.length;i++){let k=s.id+'-'+i,d=read(k,null);if(!d?.deadline||examNow(d.assignment)<d.deadline)continue;if(!done&&subject?.id===s.id&&exam?.index===i&&document.getElementById('time'))continue;const rec=recordFor(s,s.exams[i],i,make(s,s.exams[i]),d.draft||{},d.start,d.deadline,d.limitMinutes,true,d.assignment);hist.push(rec);if(!write('history',hist.slice(-100))){hist.pop();continue}rememberCompleted(rec);try{localStorage.removeItem(PREFIX+k)}catch{}changed=true}
+ for(const s of BANK)for(let i=0;i<s.exams.length;i++){let k=s.id+'-'+i,d=read(k,null);if(!s.exams[i].text&&!s.exams[i].items)continue;if(!d?.deadline||examNow(d.assignment)<d.deadline)continue;if(!done&&subject?.id===s.id&&exam?.index===i&&document.getElementById('time'))continue;const rec=recordFor(s,s.exams[i],i,make(s,s.exams[i]),d.draft||{},d.start,d.deadline,d.limitMinutes,true,d.assignment);hist.push(rec);if(!write('history',hist.slice(-100))){hist.pop();continue}rememberCompleted(rec);try{localStorage.removeItem(PREFIX+k)}catch{}changed=true}
  if(changed){write('history',hist.slice(-100));queueSync(true);queueFamily(true)}
 }
 
@@ -641,7 +662,12 @@ function teachingMarkup(s,e,q){const v=teachingGuide(s,e,q);return '<div class="
 function guideCards(s,e){return make(s,e).filter(q=>q.kind!=='info').map(q=>'<details class="resultcard"><summary>'+esc(q.label)+' · '+esc((q.prompt||'').slice(0,90))+'</summary><p>'+esc(q.prompt)+'</p>'+draw(q.diagram)+'<p class="right">Đáp án/gợi ý: '+esc(answerText(s,e,q))+'</p>'+teachingMarkup(s,e,q)+'</details>').join('')}
 async function guideLibrary(back=parentPage){let token=read('v3-parent','');if(!validCredential(token)){showToast('Cần mở hồ sơ phụ huynh trước.');parentManage();return}const page=app.innerHTML;try{let d=await familyV3('GET',token);if(d.role!=='parent')throw Error('Không đúng quyền phụ huynh');if(app.innerHTML!==page)return}catch(e){showToast('Không xác thực được phụ huynh. '+e.message);return}
  stop();stopFamilyPoll();leaveParent();app.innerHTML='<button id="guideBack">← Quay lại</button><h2>📚 Kho đáp án & hướng dẫn</h2><div class="panel"><p>Chọn môn, đề và mở từng câu. Hướng dẫn được tạo theo dạng bài; câu mở cần phụ huynh đánh giá.</p><label for="guideSubject">Môn</label><select id="guideSubject">'+BANK.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select><label for="guideExam">Đề</label><select id="guideExam"></select><div id="guideCards"></div></div>';let ss=document.getElementById('guideSubject'),es=document.getElementById('guideExam');
- const show=()=>{let s=BANK.find(x=>x.id===ss.value),e=s.exams[+es.value];document.getElementById('guideCards').innerHTML=guideCards(s,e)+'<details><summary>Đáp án toàn đề</summary><div class="review">'+esc(e.key)+'</div></details>'};
+ const show=async()=>{
+  const sid=ss.value,index=+es.value,root=document.getElementById('guideCards');
+  let s;
+  try{s=await loadSubject(sid)}catch{if(root.isConnected)root.textContent='Chưa tải được kho đáp án.';return}
+  if(!root.isConnected||ss.value!==sid||+es.value!==index)return;
+  const e=s.exams[index];root.innerHTML=guideCards(s,e)+'<details><summary>Đáp án toàn đề</summary><div class="review">'+esc(e.key)+'</div></details>'};
  const set=()=>{let s=BANK.find(x=>x.id===ss.value);es.innerHTML=examOptions(s);show()};ss.onchange=set;es.onchange=show;document.getElementById('guideBack').onclick=back;set();window.scrollTo(0,0);
 }
 
@@ -653,7 +679,10 @@ function stopFamilyPoll(){clearInterval(familyPoll)}
 async function familyV3(method,token,body){if(!validCredential(token))throw Error('Mã không hợp lệ.');let controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);try{let r=await fetch('/api/family-v3',{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(token===parentAccess&&accountAlive()?{'X-Parent-Session':parentAccount.session}:{})},cache:'no-store',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})});if(!r.ok){let error='';try{error=(await r.json()).error||''}catch{}if(error==='assignment required')throw Error('Chỉ được mở đúng bài phụ huynh giao hoặc bài giao đã hết hạn');if(error==='assignment already submitted')throw Error('Bài được giao đã nộp trên một thiết bị');throw Error(r.status===403?'Mã đã bị thu hồi hoặc không đúng quyền':r.status===413?'Dữ liệu vượt giới hạn lưu trữ':r.status===400?'Bài làm có dữ liệu không hợp lệ':r.status===409?'Có cập nhật đồng thời, hãy thử lại':'Không kết nối được ('+r.status+')')}return await r.json()}finally{clearTimeout(timeout)}}
 async function sendFamily(){let token=read('v3-child','');if(!validCredential(token))return;clearTimeout(sendTimer);if(sendBusy){sendAgain=true;return}sendBusy=true;sendAgain=false;let success=false;setSyncStatus('Đang đồng bộ bài làm…');try{let all=scopedData(token),key='sync-ack-'+familyScope(token),acked=new Set(read(key,[])),pending=all.history.filter(r=>!acked.has(syncIdentity(r)));let batches=[];for(let i=0;i<pending.length;i+=5)batches.push(pending.slice(i,i+5));if(!batches.length)batches.push([]);let total=0,blocked=0;for(const batch of batches){if(read('v3-child','')!==token)return;let result=await familyV3('PUT',token,{device:syncDevice(),data:{...all,history:batch}});if(read('v3-child','')!==token)return;const rejected=new Set(result.rejected||[]);batch.filter(r=>!rejected.has(r.sid+'-'+r.index+'-'+r.finished)).forEach(r=>acked.add(syncIdentity(r)));if(rejected.size)blocked+=rejected.size;write(key,[...acked].slice(-1000));total=result.historyCount??total}lastSent=Date.now();sendFailures=0;success=true;setSyncStatus('Đã đồng bộ '+total+' bài trên máy chủ · '+new Date().toLocaleTimeString('vi-VN')+(blocked?' · '+blocked+' bài bị từ chối (ngoài quyền, quá hạn hoặc đã nộp), vẫn lưu trên máy.':''))}catch(e){sendFailures++;if(read('v3-child','')===token){setSyncStatus('Chưa đồng bộ: '+e.message+' · Bài vẫn lưu trên máy, sẽ tự thử lại.');syncRetry()}}finally{sendBusy=false;if(sendAgain){sendAgain=false;if(success||read('v3-child','')!==token)sendFamily();else syncRetry()}}}
 function queueFamily(now=false){if(!validCredential(read('v3-child','')))return;clearTimeout(sendTimer);if(now)sendFamily();else sendTimer=setTimeout(sendFamily,Math.max(1000,45000-(Date.now()-lastSent)))}
-function launchAssignment(a){if(read('history',[]).some(x=>x.assignmentId===a.id)){showToast('Bài được giao đã nộp.');return}if(Date.now()>=a.due){showToast('Bài đã quá hạn.');return}let s=BANK.find(x=>x.id===a.sid);if(!s?.exams[a.index])return;subject=s;start(a.index,a)}
+async function launchAssignment(a){if(read('history',[]).some(x=>x.assignmentId===a.id)){showToast('Bài được giao đã nộp.');return}if(Date.now()>=a.due){showToast('Bài đã quá hạn.');return}let s=BANK.find(x=>x.id===a.sid);if(!s?.exams[a.index])return;const page=app.firstElementChild;
+ try{await loadSubject(s.id)}catch{showToast('Chưa tải được bài được giao.');return}
+ if(page!==app.firstElementChild)return;
+ subject=s;start(a.index,a)}
 function showAssignment(){const box=document.getElementById('assignmentPanel'),token=read('v3-child','');if(!box||!validCredential(token))return;let busy=false;const refresh=async()=>{if(busy)return;busy=true;try{let d=await familyV3('GET',token);if(document.getElementById('assignmentPanel')!==box)return;if(read('v3-child','')!==token)return;cacheRemoteGrades(d);applyStudyMode(d.mode);let a=d.assignment,s=a&&BANK.find(x=>x.id===a.sid),finished=a&&read('history',[]).some(x=>x.assignmentId===a.id);box.innerHTML='<h3>📋 Bài được giao</h3>'+(a&&s?.exams[a.index]?'<p><b>'+esc(s.name+' · '+displayExamTitle(s,a.index))+'</b></p><p>'+a.minutes+' phút · Hạn '+esc(dateText(a.due))+'</p>'+(finished?'<p class="right">Đã nộp bài</p>':Date.now()>=a.due?'<p class="wrong">Đã quá hạn</p>':'<button id="assignmentStart" class="primary">Bắt đầu / tiếp tục</button>'):'<p>Chưa có bài được giao.</p>');let b=document.getElementById('assignmentStart');if(b)b.onclick=()=>launchAssignment(a)}catch(e){if(document.getElementById('assignmentPanel')===box&&read('v3-child','')===token){if(activeStudent)applyStudyMode('unknown');box.innerHTML='<h3>📋 Bài được giao</h3><p>'+esc(e.message)+'</p>'}}finally{busy=false}};refresh();stopFamilyPoll();familyPoll=setInterval(refresh,45000)}
 function childLink(){stop();stopFamilyPoll();leaveParent();app.innerHTML='<button id="linkBack">← Trang chủ</button><h2>Liên kết học sinh</h2><div class="panel"><p>Dán mã mời phụ huynh cấp. Khi liên kết, câu trả lời và lịch sử học được chia sẻ với phụ huynh.</p><input id="linkCode" type="text" maxlength="64" autocomplete="off" autocapitalize="none" placeholder="Mã học sinh"><button id="linkJoin" class="primary">Kết nối</button><button id="linkLeave">Ngắt kết nối</button><button id="forceFamilySync">Gửi lại bài đã làm</button><button id="importEarlier">Nhập cả bài cũ trước khi liên kết</button><p id="linkStatus">'+(validCredential(read('v3-child',''))?'Đã kết nối.':'Chưa kết nối.')+'</p></div>';document.getElementById('linkBack').onclick=home;bindSyncButton();document.getElementById('importEarlier').onclick=async()=>{let t=read('v3-child','');if(!validCredential(t)){showToast('Chưa liên kết học sinh.');return}if(sendBusy){showToast('Đang đồng bộ, hãy thử lại sau.');return}if(await askConfirmation('Xác nhận toàn bộ bài cũ trên máy thuộc đúng học sinh của hồ sơ hiện tại?')){write('scope-start-'+familyScope(t),0);write('sync-ack-'+familyScope(t),[]);sendFamily()}};document.getElementById('linkJoin').onclick=async()=>{let token=document.getElementById('linkCode').value.trim().toLowerCase(),el=document.getElementById('linkStatus');try{let d=await familyV3('GET',token);if(d.role!=='child')throw Error('Không phải mã học sinh.');let scope=familyScope(token),oldScope=read('last-family-scope',''),oldToken=read('v3-child','');if(scope!==oldScope&&(!validCredential(oldToken)||familyScope(oldToken)!==scope)){let importOld=await askConfirmation('Có gửi các bài đã làm trước khi liên kết cho hồ sơ phụ huynh này không? Chọn Gửi bài cũ khi đúng học sinh. Quay lại để chỉ gửi bài mới.','Gửi bài cũ');write('scope-start-'+scope,importOld?0:Date.now());write('sync-ack-'+scope,[])}write('last-family-scope',scope);write('grades-remote',{});write('v3-child',token);cacheRemoteGrades(d);el.textContent='Đã kết nối!';queueFamily(true)}catch(e){el.textContent=e.message}};document.getElementById('linkLeave').onclick=async()=>{if(await askConfirmation('Ngắt chia sẻ trên thiết bị này? Dữ liệu đã gửi vẫn còn.')){write('v3-child','');write('grades-remote',{});clearTimeout(sendTimer);childLink()}}}
 function parentChildManage(){if(!accountAlive()||!validCredential(parentAccess)){parentManage();return}stop();stopFamilyPoll();leaveParent();parentMode=true;const token=parentAccess;const student=parentAccount.children.find(c=>c.parentToken===token);if(!student){parentManage();return}app.innerHTML='<button id="manageBack">← Danh sách các con</button><h2>'+esc(student.name)+' · Kết quả học tập</h2><div class="panel"><p id="manageStatus" role="status">Đang tải hồ sơ…</p><div id="familyProfile"></div></div><div class="panel" id="familyAssignment" hidden></div><div class="panel" id="familyResults" hidden></div>';let status=document.getElementById('manageStatus');document.getElementById('manageBack').onclick=parentManage;
@@ -661,7 +690,7 @@ function parentChildManage(){if(!accountAlive()||!validCredential(parentAccess))
  let box=document.getElementById('familyAssignment');box.hidden=false;box.innerHTML='<h3>Giao bài (một nhiệm vụ hiện hành)</h3><label>Môn</label><select id="familySubject">'+BANK.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select><label>Đề</label><select id="familyExam"></select><label>Thời gian</label><select id="familyMinutes"></select><label>Hạn hoàn thành</label><input id="familyDue" type="datetime-local"><button id="sendAssignment" class="primary">Giao bài</button><button id="cancelAssignment">Hủy nhiệm vụ</button><p id="currentAssignment"></p>';let ss=document.getElementById('familySubject'),es=document.getElementById('familyExam'),mins=document.getElementById('familyMinutes'),due=document.getElementById('familyDue');const opts=()=>{let s=BANK.find(x=>x.id===ss.value);es.innerHTML=examOptions(s);mins.innerHTML=timeOptions(DEFAULT_MIN[s.id])};ss.onchange=opts;opts();let date=new Date(Date.now()+86400000);due.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);let current=document.getElementById('currentAssignment');const describe=a=>a?'Đã giao: '+BANK.find(s=>s.id===a.sid)?.name+' · '+displayExamTitle(BANK.find(s=>s.id===a.sid),a.index)+' · '+a.minutes+' phút · Hạn '+dateText(a.due):'Chưa giao bài.';current.textContent=describe(d.assignment);
  document.getElementById('sendAssignment').onclick=async()=>{let end=new Date(due.value).getTime();if(!Number.isFinite(end)||end<=Date.now()){status.textContent='Hạn phải ở tương lai.';return}try{let a={id:hex32(),sid:ss.value,index:+es.value,minutes:+mins.value,due:end};await familyV3('PATCH',token,{assignment:a});current.textContent=describe(a);status.textContent='Đã giao bài.'}catch(e){status.textContent=e.message}};
  document.getElementById('cancelAssignment').onclick=async()=>{if(!await askConfirmation('Hủy nhiệm vụ hiện tại?'))return;try{await familyV3('PATCH',token,{assignment:null});current.textContent=describe(null)}catch(e){status.textContent=e.message}};
- const results=document.getElementById('familyResults');results.hidden=false;let busy=false;const refresh=async()=>{if(busy)return;busy=true;try{let d=await familyV3('GET',requested);if(document.getElementById('familyResults')!==results||parentAccess!==requested||!accountAlive())return;if(results.querySelector('.gradeform:focus-within,.gradeform[data-dirty="true"]')){status.textContent='Đang chấm điểm: lưu điểm trước khi làm mới.';return;}let open=[...results.querySelectorAll('details.resultcard')].map((el,i)=>el.open?i:-1);let data={...(d.data||{}),grades:d.grades||{}};results.innerHTML='<div class="bar"><button id="familyGuide">Kho đáp án & hướng dẫn</button><button id="refreshResults" class="primary">Làm mới kết quả</button></div><p class="muted">Tổng bài trên máy chủ: '+(Array.isArray(data.history)?data.history.length:0)+' · Cập nhật '+esc(dateText(data.updated))+'</p>'+parentDashboard(data,'remote');document.getElementById('refreshResults').onclick=async()=>{if(results.querySelector('.gradeform[data-dirty="true"]')){if(!await askConfirmation('Còn điểm chưa lưu. Bỏ thay đổi để làm mới?'))return;results.querySelectorAll('.gradeform[data-dirty="true"]').forEach(el=>delete el.dataset.dirty)}document.activeElement?.blur();refresh()};bindMarks(results,data,'remote',requested);results.querySelectorAll('details.resultcard').forEach((el,i)=>{if(open.includes(i))el.open=true});document.getElementById('familyGuide').onclick=()=>{stopFamilyPoll();guideLibrary(parentChildManage)}}catch(e){status.textContent=e.message}finally{busy=false}};refresh();stopFamilyPoll();familyPoll=setInterval(refresh,45000);
+ const results=document.getElementById('familyResults');results.hidden=false;let busy=false;const refresh=async()=>{if(busy)return;busy=true;try{let d=await familyV3('GET',requested);await loadProgressSubjects(d.data);if(document.getElementById('familyResults')!==results||parentAccess!==requested||!accountAlive())return;if(results.querySelector('.gradeform:focus-within,.gradeform[data-dirty="true"]')){status.textContent='Đang chấm điểm: lưu điểm trước khi làm mới.';return;}let open=[...results.querySelectorAll('details.resultcard')].map((el,i)=>el.open?i:-1);let data={...(d.data||{}),grades:d.grades||{}};results.innerHTML='<div class="bar"><button id="familyGuide">Kho đáp án & hướng dẫn</button><button id="refreshResults" class="primary">Làm mới kết quả</button></div><p class="muted">Tổng bài trên máy chủ: '+(Array.isArray(data.history)?data.history.length:0)+' · Cập nhật '+esc(dateText(data.updated))+'</p>'+parentDashboard(data,'remote');document.getElementById('refreshResults').onclick=async()=>{if(results.querySelector('.gradeform[data-dirty="true"]')){if(!await askConfirmation('Còn điểm chưa lưu. Bỏ thay đổi để làm mới?'))return;results.querySelectorAll('.gradeform[data-dirty="true"]').forEach(el=>delete el.dataset.dirty)}document.activeElement?.blur();refresh()};bindMarks(results,data,'remote',requested);results.querySelectorAll('details.resultcard').forEach((el,i)=>{if(open.includes(i))el.open=true});document.getElementById('familyGuide').onclick=()=>{stopFamilyPoll();guideLibrary(parentChildManage)}}catch(e){status.textContent=e.message}finally{busy=false}};refresh();stopFamilyPoll();familyPoll=setInterval(refresh,45000);
  }catch(e){status.textContent=e.message}};
 load();
 }
@@ -803,6 +832,9 @@ let sendFailures=0;
 function syncRetry(){clearTimeout(sendTimer);if(validCredential(read('v3-child','')))sendTimer=setTimeout(sendFamily,Math.min(120000,5000*2**Math.min(sendFailures,5)))}
 function forceRecovery(){if(validCredential(read('v3-child','')))queueFamily(true);else if(validCode(localCode()))queueSync(true)}
 
-const pairMatch=location.hash.match(/^#pair=([^.]*(?:\.[^.]+)*)\.([a-f0-9]{64})$/);if(pairMatch){let username='';try{username=decodeURIComponent(pairMatch[1])}catch{}history.replaceState(null,'',location.pathname+location.search);pairStudentPage({username,secret:pairMatch[2]})}else home();
+const pairMatch=location.hash.match(/^#pair=([^.]*(?:\.[^.]+)*)\.([a-f0-9]{64})$/);if(pairMatch){let username='';try{username=decodeURIComponent(pairMatch[1])}catch{}history.replaceState(null,'',location.pathname+location.search);pairStudentPage({username,secret:pairMatch[2]})}else{
+ try{await loadSavedSubjects(BASE_PREFIX)}catch{showToast('Chưa tải được bài cũ. Hãy kiểm tra kết nối.')}
+ home();
+}
 for(const [id,fn] of [['uiHome',home],['uiTools',studentTools],['uiParent',parentManage]]){document.getElementById(id).addEventListener('click',()=>{if(document.getElementById('time'))return;fn();window.scrollTo(0,0)})}
 window.addEventListener('focus',()=>{if(document.getElementById('time'))tick();else sweepExpired();forceRecovery()});window.addEventListener('online',forceRecovery);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(document.getElementById('time'))tick();else sweepExpired();forceRecovery()}});setInterval(()=>{if(!document.getElementById('time'))sweepExpired()},15000);
