@@ -7,7 +7,7 @@
     "build": "node scripts/generate-bank.mjs --check && node build-audio.mjs",
     "lint": "eslint .",
     "content:build": "node scripts/generate-bank.mjs",
-    "test": "node scripts/generate-bank.mjs --check && node scripts/bank.test.mjs"
+    "test": "node scripts/generate-bank.mjs --check && node scripts/bank.test.mjs && node scripts/family.test.mjs"
   },
   "engines": {
     "node": ">=22"
