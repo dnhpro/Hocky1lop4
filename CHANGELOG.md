@@ -1,0 +1,33 @@
+# Lịch sử phiên bản
+
+## V2 – Khu vực phụ huynh và bài nghe MP3
+
+- Máy học: vào Kết nối phụ huynh, đọc thông báo, bật chia sẻ, sao chép mã ngẫu nhiên 32 ký tự. Máy phụ huynh: vào Xem bài làm, nhập mã, bấm Xem bài của con. Một mã dành cho một máy học. Mã là khóa truy cập, không chia sẻ công khai.
+- Đồng bộ bài đang làm và tối đa 20 bài đã nộp; tự làm mới 45 giây, tùy mạng/giới hạn Blob Hobby. Có nút đồng bộ ngay và xóa bản sao server. Không cần tên thật, không ghi dữ liệu học sinh vào repo. Bản ghi trước V2 chỉ có điểm.
+- `npm ci && npm run build` tạo 27 MP3 mono, 64 kbps trong `public/audio/`; phát bằng HTML audio, không phụ thuộc giọng TTS trên điện thoại. Muốn thử tại máy tính, dùng `npx serve public`; API đồng bộ chỉ hoạt động trên Vercel hoặc khi chạy `vercel dev` với private Blob được cấu hình.
+- Câu tự luận vẫn cần phụ huynh đối chiếu; hệ thống không tự chấm điểm toàn bài nếu có câu mở.
+
+## V3.1 – Thời gian và tiến độ theo đề
+
+- Mặc định: Toán 40 phút, Tiếng Việt 60 phút, các môn còn lại 35 phút. Có thể chọn 15–90 phút trước khi bắt đầu. Thời hạn lưu trong bài nháp; hết giờ tự nộp khi trang đang mở hoặc khi quay lại. Không có tiến trình nền trên điện thoại khi đóng trình duyệt.
+- Danh sách học sinh lọc chưa làm, đang làm, đã nộp. Chỉ mục hoàn thành lưu riêng khỏi 100 kết quả chi tiết trên máy. Đồng bộ tới phụ huynh khi liên kết; bản sao online giữ 20 bài chi tiết, 8 bài nháp và trạng thái toàn bộ đề. Dữ liệu cũ được khôi phục từ lịch sử còn trên thiết bị.
+- Khu vực phụ huynh có kho đáp án và hướng dẫn theo dạng bài, xem từng câu. Hướng dẫn chưa được giáo viên kiểm duyệt; đáp án vẫn có trong mã trình duyệt.
+- Hồ sơ V3 dùng mã phụ huynh và mã mời học sinh riêng biệt, lưu trên Blob riêng tư. Phụ huynh tạo hồ sơ, sao chép mã học sinh, học sinh dán ở mục Liên kết học sinh; giữ riêng mã khôi phục. Mỗi hồ sơ hỗ trợ một máy học và một nhiệm vụ hiện hành; có thể tạo lại mã để thu hồi mã học sinh cũ. Chưa tích hợp đăng nhập email/Google, QR hay OTP 6 số. Chưa có chấm tự luận từ xa.
+- Mã nguồn đã kiểm tra với DOM giả lập; cần thử thêm trên điện thoại thật và luồng kết nối API V3 production.
+
+
+## V3.2 – Chấm điểm thang 10
+
+- Mọi bài nộp đều hiển thị điểm đã đạt trên thang 10. Nếu còn câu mở, ghi rõ điểm tạm tính và số điểm chờ chấm; không quy đổi điểm trắc nghiệm thành điểm toàn bài.
+- Phụ huynh dùng Quản lý học sinh & giao bài để nhập điểm từng câu tự luận, phần nói hoặc đọc thành tiếng; API chỉ chấp nhận quyền phụ huynh, giới hạn điểm theo từng câu, lưu riêng với dữ liệu học sinh. Học sinh tải điểm cập nhật khi mở trang chủ đã liên kết. Mã ghép nối cũ chỉ xem từ xa; có thể chấm cục bộ trên cùng thiết bị.
+- 6 đề Tiếng Việt ban đầu: đọc hiểu 7 + đọc thành tiếng 3 (phụ huynh chấm) + viết 10, lấy tổng chia 2. Đề Khoa học gốc tổng 9,5, quy đổi ×10/9,5. 150 đề còn lại giữ tổng 10. Điểm từng phần làm tròn 2 chữ số khi hiển thị.
+- Đã kiểm thử tính điểm và hiển thị 157 đề bằng DOM giả lập; API phân quyền, điểm vượt giới hạn, lưu/đọc điểm được kiểm thử với kho giả lập. Bài cũ không có câu trả lời chi tiết vẫn không thể chấm từng câu.
+
+
+## V3.3.1 – Khôi phục đồng bộ và bảo mật
+
+- Học sinh: Liên kết học sinh → gửi lại bài đã làm. Trang chủ hiển thị trạng thái đồng bộ và số bài trên máy chủ. Khi mất mạng, giữ bài trên máy, thử lại với backoff, khi mở trang hoặc online. Hồ sơ mới yêu cầu xác nhận nếu nhập cả lịch sử cũ. Không xóa dữ liệu trình duyệt trước khi đồng bộ thành công.
+- Phụ huynh: Quản lý học sinh & giao bài → mở đúng hồ sơ → Làm mới kết quả. Kết nối 32 ký tự cũ còn được hỗ trợ riêng để đọc dữ liệu cũ. Mỗi lô lịch sử được lưu vào journal riêng, không ghi đè `data.json` cũ, gộp và chống trùng theo lần nộp. Bản nháp theo thiết bị; dữ liệu cũ không còn trên máy hoặc server không thể tái tạo.
+- Máy chủ kiểm tra dữ liệu đầu vào, tính lại điểm khách quan từ câu trả lời bằng rubric riêng, không tin tổng điểm gửi lên. Bản ghi thiếu câu trả lời có nhãn chưa xác minh. Chỉ mã phụ huynh có quyền lưu điểm tự luận trên máy chủ.
+- CSP script-src self, JS và CSS tách riêng khi build, escape nội dung, sửa so sánh số và kiểm tra dữ liệu null; cải thiện ô nhập mã, trạng thái đồng bộ và chống làm mới trong lúc nhập điểm.
+- Kiểm thử production V3.3.1: 25 bài cũ + 2 lần ghi đồng thời = 27 bài; gửi lại không nhân đôi; từ chối dữ liệu sai và mã con ghi điểm; hai browser context độc lập ở 320/390px nộp bài và phụ huynh thấy bài thứ 28. Dữ liệu QA giả lập, không sử dụng bài thật của con. Chưa kiểm thử iOS/Android vật lý. Kho đáp án vẫn nằm trong client cho chế độ ôn tập offline; không phải hệ thống thi chống gian lận. Thời hạn hiện vẫn tính trên thiết bị, chưa có phiên thi do máy chủ xác thực. Journal tăng số lượt đọc Blob; theo dõi quota Hobby nếu sử dụng lớn.
