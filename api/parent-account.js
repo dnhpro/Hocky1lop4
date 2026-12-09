@@ -1,3 +1,4 @@
+import {derivedParentToken,parentHash,legacyChildHash,migrateRoster} from '../lib/parent-credentials.js';
 import {limitRequest,registrationChallenge,verifyRegistration} from '../lib/rate-limit.js';
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
@@ -15,7 +16,7 @@ const err=(status,msg)=>Object.assign(new Error(msg),{status});
 const SESSION_MS=30*60*1000;
 async function digest(p,s){return (await derive(p,s,64,{N:16384,r:8,p:1,maxmem:64*1024*1024})).toString('hex')}
 async function match(p,s,h){if(typeof h!=='string'||!/^[a-f0-9]{128}$/.test(h))return false;return timingSafeEqual(Buffer.from(await digest(p,s),'hex'),Buffer.from(h,'hex'))}
-const publicChildren=a=>(a.children||[]).map(c=>({id:c.id,name:c.name,parentToken:c.parentToken}));
+const publicChildren=a=>(a.children||[]).map(c=>({id:c.id,name:c.name,parentToken:derivedParentToken(sha(a.username),c.id)||c.parentToken}));
 const auth=(a,t)=>a&&cred(t)&&(a.sessions||[]).some(s=>s.hash===sha(t)&&s.exp>Date.now());
 const locked=a=>a?.lockUntil>Date.now();
 function addSession(a,t){return {...a,failures:0,lockUntil:0,sessions:[...(a.sessions||[]).filter(s=>s.exp>Date.now()).slice(-7),{hash:sha(t),exp:Date.now()+SESSION_MS}]}}
@@ -54,7 +55,7 @@ export default async function handler(req,res){
      const salt=hex();
      newCredentials={salt,passwordHash:await digest(b.password,salt),recoveryHash:sha(newRecovery)};
     }
-    return addSession({...old,...newCredentials,sessions:[]},session);
+    return addSession({...migrateRoster(old),...newCredentials,sessions:[]},session);
    }
    if(locked(old))throw err(429,'Thử lại sau 15 phút.');
    if(checkedSalt!==old.salt||checkedHash!==old.passwordHash){
@@ -63,7 +64,7 @@ export default async function handler(req,res){
     passwordOk=await match(b.password,checkedSalt,checkedHash);
    }
    if(!passwordOk)return failLogin(old);
-   return addSession(old,session);
+   return addSession(migrateRoster(old),session);
   });
   if(!auth(a,session))throw err(401,'Tên đăng nhập hoặc thông tin xác thực không đúng.');
   return res.status(200).json({username:u,session,expires:Date.now()+SESSION_MS,...(newRecovery?{recovery:newRecovery}:{}),children:publicChildren(a)});
@@ -111,7 +112,7 @@ export default async function handler(req,res){
  }
  if(action==='devices'){
   const a=(await load(path))?.data;if(!auth(a,t))throw err(401,'Phiên đăng nhập đã hết hạn.');
-  return res.status(200).json({devices:(a.devices||[]).filter(d=>!d.revoked).map(d=>({id:d.id,label:d.label,created:d.created,students:d.tokens.length})),legacyAccess:!a.legacyChildDisabled&&a.children.some(c=>c.childToken)});
+  return res.status(200).json({devices:(a.devices||[]).filter(d=>!d.revoked).map(d=>({id:d.id,label:d.label,created:d.created,students:d.tokens.length})),legacyAccess:!a.legacyChildDisabled&&a.children.some(c=>legacyChildHash(c))});
  }
  if(action==='revokeLegacyDevices'){
   await mutate(path,old=>{
@@ -128,7 +129,8 @@ export default async function handler(req,res){
  if(action==='add'){
   const name=typeof b.name==='string'?b.name.trim().replace(/\s+/g,' '):'';
   if(!name||name.length>50)throw err(400,'Nhập tên học sinh (tối đa 50 ký tự).');
-  const id=randomBytes(16).toString('hex'),parentToken=id+randomBytes(16).toString('hex');
+  const id=randomBytes(16).toString('hex'),parentToken=derivedParentToken(sha(u),id);
+  if(!parentToken)throw err(503,'Chưa cấu hình khóa phụ huynh.');
   const a=await mutate(path,async old=>{
    if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');
    if((old.children||[]).length>=10)throw err(400,'Tối đa 10 học sinh mỗi tài khoản.');
@@ -137,18 +139,20 @@ export default async function handler(req,res){
     if(!cfg)return {name,parent:sha(parentToken),assignment:null,account:sha(u)};
     if(cfg.parent!==sha(parentToken))throw err(409,'Xung đột hồ sơ.');
    });
-   return {...old,children:[...old.children,{id,name,parentToken}]};
+   const migrated=migrateRoster(old);
+   return {...migrated,children:[...migrated.children,{id,name,parentHash:sha(parentToken)}]};
   });return res.status(200).json({username:u,children:publicChildren(a)});
  }
  if(action==='import'){
   const parentToken=b.parentToken;if(!cred(parentToken))throw err(400,'Mã hồ sơ cũ không hợp lệ.');
   const id=parentToken.slice(0,32),cfgPath='family/v3/'+sha(id)+'/profile.json';
-  const parentHash=sha(parentToken),accountId=sha(u);
+  const suppliedHash=sha(parentToken),accountId=sha(u);
+  if(!derivedParentToken(accountId,id))throw err(503,'Chưa cấu hình khóa phụ huynh.');
   const checkAccount=(old,name)=>{
    if(!auth(old,t))throw err(401,'Phiên đăng nhập đã hết hạn.');
    const existing=old.children.find(c=>c.id===id);
    if(existing){
-    if(existing.parentToken!==parentToken)throw err(403,'Mã không đúng quyền phụ huynh.');
+    if(parentHash(existing)!==suppliedHash&&derivedParentToken(accountId,id)!==parentToken)throw err(403,'Mã không đúng quyền phụ huynh.');
     return false;
    }
    if(old.children.length>=10)throw err(400,'Tối đa 10 học sinh mỗi tài khoản.');
@@ -158,13 +162,13 @@ export default async function handler(req,res){
   const current=(await load(path))?.data;
   if(!checkAccount(current))return res.status(200).json({username:u,children:publicChildren(current)});
   const profile=await mutate(cfgPath,cfg=>{
-   if(!cfg||cfg.parent!==parentHash||(cfg.account||cfg.importAccount)&&(cfg.account||cfg.importAccount)!==accountId)throw err(403,'Mã không đúng quyền phụ huynh hoặc hồ sơ đã thuộc tài khoản khác.');
+   if(!cfg||cfg.parent!==suppliedHash||(cfg.account||cfg.importAccount)&&(cfg.account||cfg.importAccount)!==accountId)throw err(403,'Mã không đúng quyền phụ huynh hoặc hồ sơ đã thuộc tài khoản khác.');
    checkAccount(current,cfg.name);
    // The claim takes effect only after the roster contains the profile.
    if(!cfg.account&&!cfg.importAccount)return {...cfg,importAccount:accountId};
   });
   const a=await mutate(path,old=>{
-   if(checkAccount(old,profile.name))return {...old,children:[...old.children,{id,name:profile.name,parentToken}]};
+   if(checkAccount(old,profile.name)){const migrated=migrateRoster(old);return {...migrated,children:[...migrated.children,{id,name:profile.name,parentHash:suppliedHash}]}}
   });
   return res.status(200).json({username:u,children:publicChildren(a)});
  }

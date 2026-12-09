@@ -1,3 +1,4 @@
+import {derivedParentToken,parentHash,legacyChildHash} from '../lib/parent-credentials.js';
 import {limitRequest} from '../lib/rate-limit.js';
 import {isDeepStrictEqual} from 'node:util';
 import {load,mutate,validInput,validMarks,validExamIndex,sha,key,historyRecord,readJournal,appendJournal} from '../lib/family-data.js';
@@ -11,13 +12,13 @@ async function authorize(profile,id,token,session){
  if(!profile)return null;
  const hash=sha(token),owner=profile.account||profile.importAccount;
  const account=owner?(await load('accounts/v1/'+owner+'/account.json'))?.data:null;
- const student=account?.children?.find(c=>c.id===id&&valid(c.parentToken)&&sha(c.parentToken)===profile.parent);
+ const student=account?.children?.find(c=>c.id===id&&parentHash(c)===profile.parent);
  const owned=Boolean(profile.account||student);
- if(hash===profile.parent){
+ if(hash===profile.parent||student&&token===derivedParentToken(owner,id)){
   if(!owned)return 'parent';
   return student&&valid(session)&&account.sessions?.some(s=>s.hash===sha(session)&&s.exp>Date.now())?'parent':null;
  }
- if(hash===profile.child&&(!owned||(!account?.legacyChildDisabled&&student?.childToken===token)))return 'child';
+ if(hash===profile.child&&(!owned||(!account?.legacyChildDisabled&&student&&legacyChildHash(student)===hash)))return 'child';
  if(student&&account.devices?.some(d=>!d.revoked&&d.tokens?.some(t=>t.id===id&&t.hash===hash)))return 'child';
  return null;
 }
