@@ -13,10 +13,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@breezystack/lamejs": "1.2.7",
     "@vercel/blob": "2.9.0",
-    "qrcode": "1.5.4",
-    "text2wav": "0.0.14"
+    "qrcode": "1.5.4"
   },
   "devDependencies": {
     "eslint": "9.39.5"
