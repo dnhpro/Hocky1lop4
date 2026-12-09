@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
-import {buildRubric,htmlPath,insertCurrentExams,loadHtml,norm,normalizeOption,readBrowserBank,rubricPath,rubricSource} from './bank-source.mjs';
+import {buildRubric,currentPath,loadSource,norm,normalizeOption,readBrowserBank,rubricPath,rubricSource} from './bank-source.mjs';
 
 const letters=['A','B','C','D'];
 const isOriginalExtra=e=>!e.displayNumber&&e.title.startsWith('Đề mở rộng');
@@ -119,8 +119,8 @@ function copyEnglish(exam){
 }
 
 const check=process.argv.includes('--check');
-const html=await loadHtml();
-const subjects=readBrowserBank(html).map(s=>({...s,exams:s.exams.filter(e=>!e.displayNumber)}));
+const source=await loadSource();
+const subjects=readBrowserBank(source).map(s=>({...s,exams:s.exams.filter(e=>!e.displayNumber)}));
 const editions={};
 for(const s of subjects){
  const lessons=s.id==='anh'?null:await loadLessons(s.id);
@@ -142,13 +142,13 @@ for(const s of subjects){
  distributeAnswers(s,newExams);
  editions[s.id]=newExams.map(e=>({...e,key:answerKey(e.items)}));
 }
-const newHtml=insertCurrentExams(html,editions);
-const rubric=rubricSource(buildRubric(readBrowserBank(newHtml)));
+const current=JSON.stringify(editions)+'\n';
+const rubric=rubricSource(buildRubric(readBrowserBank({...source,current})));
 if(check){
- if(newHtml!==html||await readFile(rubricPath,'utf8')!==rubric){
+ if(current!==source.current||await readFile(rubricPath,'utf8')!==rubric){
   throw Error('Ngân hàng đề chưa đồng bộ. Chạy npm run content:build.');
  }
 }else{
- await writeFile(htmlPath,newHtml);
+ await writeFile(currentPath,current);
  await writeFile(rubricPath,rubric);
 }

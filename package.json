@@ -17,6 +17,7 @@
     "qrcode": "1.5.4"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "eslint": "9.39.5"
   }
 }

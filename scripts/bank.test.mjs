@@ -3,9 +3,9 @@ import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import bank from '../lib/grading-bank.js';
 import {historyRecord,integer,validExamIndex,validMarks} from '../lib/family-data.js';
-import {buildRubric,loadHtml,norm,normalizeOption,readBrowserBank} from './bank-source.mjs';
+import {buildRubric,loadSource,norm,normalizeOption,readBrowserBank} from './bank-source.mjs';
 
-const subjects=readBrowserBank(await loadHtml());
+const subjects=readBrowserBank(await loadSource());
 const letters=['A','B','C','D'];
 const needsVariety=new Set(['viet','khoa','su','cong']);
 
