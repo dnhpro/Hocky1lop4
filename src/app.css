@@ -1808,3 +1808,7 @@ input:not([type="checkbox"]):not([type="radio"]),
   align-items: center;
 }
 
+
+[data-spacing="actions"] {
+  margin-top: var(--space-2);
+}
