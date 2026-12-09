@@ -18,9 +18,7 @@ async function digest(p,s){return (await derive(p,s,64,{N:16384,r:8,p:1,maxmem:6
 async function match(p,s,h){if(typeof h!=='string'||!/^[a-f0-9]{128}$/.test(h))return false;return timingSafeEqual(Buffer.from(await digest(p,s),'hex'),Buffer.from(h,'hex'))}
 const publicChildren=a=>(a.children||[]).map(c=>({id:c.id,name:c.name,parentToken:derivedParentToken(sha(a.username),c.id)||c.parentToken}));
 const auth=(a,t)=>a&&cred(t)&&(a.sessions||[]).some(s=>s.hash===sha(t)&&s.exp>Date.now());
-const locked=a=>a?.lockUntil>Date.now();
 function addSession(a,t){return {...a,failures:0,lockUntil:0,sessions:[...(a.sessions||[]).filter(s=>s.exp>Date.now()).slice(-7),{hash:sha(t),exp:Date.now()+SESSION_MS}]}}
-function failLogin(a){const f=(a.failures||0)+1;return {...a,failures:f>=5?0:f,lockUntil:f>=5?Date.now()+15*60*1000:0}}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private,no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST')return res.status(405).json({error:'method'});
@@ -35,7 +33,7 @@ export default async function handler(req,res){
   await verifyRegistration(req,u,b.proof);
   if(!validPass(b.password))throw err(400,'Mật khẩu phải có 10–128 ký tự.');
   const salt=hex(),passwordHash=await digest(b.password,salt),session=hex(),recovery=hex();
-  const a=await mutate(path,old=>{if(old)throw err(409,'Tên đăng nhập đã tồn tại.');return addSession({username:u,salt,passwordHash,recoveryHash:sha(recovery),children:[],sessions:[],created:Date.now()},session)});
+  const a=await mutate(path,old=>{if(old)throw err(400,'Không thể tạo tài khoản với thông tin này.');return addSession({username:u,salt,passwordHash,recoveryHash:sha(recovery),children:[],sessions:[],created:Date.now()},session)});
   return res.status(200).json({username:u,session,expires:Date.now()+SESSION_MS,recovery,children:publicChildren(a)});
  }
  if(action==='login'||action==='recover'){
@@ -57,13 +55,12 @@ export default async function handler(req,res){
     }
     return addSession({...migrateRoster(old),...newCredentials,sessions:[]},session);
    }
-   if(locked(old))throw err(429,'Thử lại sau 15 phút.');
    if(checkedSalt!==old.salt||checkedHash!==old.passwordHash){
     checkedSalt=old.salt;
     checkedHash=old.passwordHash;
     passwordOk=await match(b.password,checkedSalt,checkedHash);
    }
-   if(!passwordOk)return failLogin(old);
+   if(!passwordOk)return;
    return addSession(migrateRoster(old),session);
   });
   if(!auth(a,session))throw err(401,'Tên đăng nhập hoặc thông tin xác thực không đúng.');
